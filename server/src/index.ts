@@ -77,12 +77,13 @@ app.use(async (_req, _res, next) => {
   next();
 });
 
-// Routes that must work before IP check (auth + IP management)
-app.use("/api/auth", authRoutes);
+// IP whitelist management — must be before the IP check so admins can always manage IPs
 app.use("/api/ip-whitelist", ipWhitelistRoutes);
 
-// IP whitelist middleware — blocks non-whitelisted IPs from all routes below
+// IP whitelist middleware — blocks ALL routes below including login
 app.use("/api", ipWhitelistCheck);
+
+app.use("/api/auth", authRoutes);
 
 // Resource Routers
 app.use("/api/skus", skuRoutes);
