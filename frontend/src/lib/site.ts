@@ -23,6 +23,5 @@ export const navItems: NavItem[] = [
   { href: "/fabric-types", label: "Fabric Types", permission: "modules.fabricTypes" },
   { href: "/users", label: "Users", permission: "modules.users" },
   { href: "/logs", label: "Activity Logs", roles: ["OWNER", "SUPER_ADMIN"] },
-  { href: "/ip-whitelist", label: "IP Whitelist", roles: ["OWNER", "SUPER_ADMIN"] },
   { href: "/access-management", label: "Access Management", roles: ["SUPER_ADMIN"] },
 ];
