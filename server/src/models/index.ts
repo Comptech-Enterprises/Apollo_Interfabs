@@ -34,6 +34,8 @@ export interface IUser {
   warehouses: string[];
   active: boolean;
   mustChangePassword: boolean;
+  twoFactorEnabled: boolean;
+  totpSecret?: string | null;
   createdAt: Date;
 }
 
@@ -49,6 +51,8 @@ const userSchema = new Schema<IUser>(
     warehouses: { type: [String], default: [] },
     active: { type: Boolean, default: true },
     mustChangePassword: { type: Boolean, default: true },
+    twoFactorEnabled: { type: Boolean, default: false },
+    totpSecret: { type: String, default: null },
     createdAt: { type: Date, default: Date.now },
   },
   { ...defaultOptions, collection: "User" }
@@ -399,6 +403,34 @@ const auditLogSchema = new Schema<IAuditLog>(
 
 export const AuditLog: Model<IAuditLog> =
   mongoose.models.AuditLog || mongoose.model<IAuditLog>("AuditLog", auditLogSchema, "AuditLog");
+
+// ==========================================
+// WhitelistedIP
+// ==========================================
+export interface IWhitelistedIP {
+  _id: Types.ObjectId;
+  ip: string;
+  label: string;
+  addedById: Types.ObjectId;
+  active: boolean;
+  createdAt: Date;
+}
+
+export type WhitelistedIPDocument = Document<Types.ObjectId, {}, IWhitelistedIP> & IWhitelistedIP & { id: string };
+
+const whitelistedIPSchema = new Schema<IWhitelistedIP>(
+  {
+    ip: { type: String, required: true, unique: true, trim: true },
+    label: { type: String, required: true, trim: true },
+    addedById: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    active: { type: Boolean, default: true },
+    createdAt: { type: Date, default: Date.now },
+  },
+  { ...defaultOptions, collection: "WhitelistedIP" }
+);
+
+export const WhitelistedIP: Model<IWhitelistedIP> =
+  mongoose.models.WhitelistedIP || mongoose.model<IWhitelistedIP>("WhitelistedIP", whitelistedIPSchema, "WhitelistedIP");
 
 // ==========================================
 // AccessControl

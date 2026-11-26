@@ -29,7 +29,7 @@ interface AuthContextType {
   canAny: (...keys: PermissionKey[]) => boolean;
   defaultRoute: string;
   refreshPermissions: () => Promise<void>;
-  login: (credentials: { username: string; password: string }) => Promise<void>;
+  login: (credentials: { username: string; password: string; totpCode?: string }) => Promise<void>;
   logout: () => void;
   updateUser: (updates: Partial<User>) => void;
 }
@@ -106,7 +106,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("focus", onFocus);
   }, [token, refreshPermissions]);
 
-  const login = async (credentials: { username: string; password: string }) => {
+  const login = async (credentials: { username: string; password: string; totpCode?: string }) => {
     setLoading(true);
     try {
       const res = await apiAuth.login(credentials);

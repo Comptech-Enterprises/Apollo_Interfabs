@@ -19,6 +19,8 @@ import { UsersPage } from "./pages/UsersPage";
 import { AccountPage } from "./pages/AccountPage";
 import { FabricTypesPage } from "./pages/FabricTypesPage";
 import { AccessManagementPage } from "./pages/AccessManagementPage";
+import { AuditLogsPage } from "./pages/AuditLogsPage";
+import { IPWhitelistPage } from "./pages/IPWhitelistPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 
 export default function App() {
@@ -43,6 +45,8 @@ export default function App() {
             <Route path="/fabric-types" element={<FabricTypesPage />} />
             <Route path="/users" element={<UsersPage />} />
             <Route path="/access-management" element={<AccessManagementPage />} />
+            <Route path="/logs" element={<AuditLogsPage />} />
+            <Route path="/ip-whitelist" element={<IPWhitelistPage />} />
             <Route path="/account" element={<AccountPage />} />
           </Route>
           <Route path="/404" element={<NotFoundPage />} />

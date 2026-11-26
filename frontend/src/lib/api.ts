@@ -63,17 +63,25 @@ export async function apiFetch<T = any>(
 
 // Authentication
 export const apiAuth = {
-  login: (credentials: { username: string; password: string }) =>
+  login: (credentials: { username: string; password: string; totpCode?: string }) =>
     apiFetch<{
       ok: boolean;
+      requires2FA?: boolean;
       token: string;
       user: { name: string; role: string; mustChangePassword: boolean; permissions?: Record<string, boolean> };
+      message?: string;
     }>("/auth/login", { method: "POST", body: JSON.stringify(credentials) }),
   changePassword: (data: { currentPassword: string; newPassword: string }) =>
     apiFetch<{ ok: boolean; message: string }>("/auth/change-password", {
       method: "POST",
       body: JSON.stringify(data),
     }),
+  get2FAStatus: () => apiFetch<{ ok: boolean; enabled: boolean }>("/auth/2fa/status"),
+  setup2FA: () => apiFetch<{ ok: boolean; qr: string; secret: string }>("/auth/2fa/setup", { method: "POST" }),
+  verify2FA: (code: string) =>
+    apiFetch<{ ok: boolean; message: string }>("/auth/2fa/verify", { method: "POST", body: JSON.stringify({ code }) }),
+  disable2FA: (password: string) =>
+    apiFetch<{ ok: boolean; message: string }>("/auth/2fa/disable", { method: "POST", body: JSON.stringify({ password }) }),
 };
 
 // SKUs
@@ -261,4 +269,21 @@ export const apiAccessControl = {
         body: JSON.stringify(role ? { role } : {}),
       }
     ),
+};
+
+export const apiIPWhitelist = {
+  list: () =>
+    apiFetch<{ id: string; ip: string; label: string; active: boolean; createdAt: string }[]>("/ip-whitelist"),
+  add: (ip: string, label: string) =>
+    apiFetch<{ ok: boolean; message: string }>("/ip-whitelist", {
+      method: "POST",
+      body: JSON.stringify({ ip, label }),
+    }),
+  toggleActive: (id: string, active: boolean) =>
+    apiFetch<{ ok: boolean; message: string }>(`/ip-whitelist/${id}/active`, {
+      method: "PATCH",
+      body: JSON.stringify({ active }),
+    }),
+  remove: (id: string) =>
+    apiFetch<{ ok: boolean; message: string }>(`/ip-whitelist/${id}`, { method: "DELETE" }),
 };

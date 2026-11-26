@@ -6,11 +6,14 @@ import { Logo, ContactLinks } from "@/components/Brand";
 import { Field, SubmitButton } from "@/components/ui";
 import { PasswordInput } from "@/components/PasswordInput";
 import { site } from "@/lib/site";
+import { apiAuth } from "@/lib/api";
 
 export function LoginPage() {
   const { user, login } = useAuth();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [totpCode, setTotpCode] = useState("");
+  const [needs2FA, setNeeds2FA] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -24,17 +27,49 @@ export function LoginPage() {
       setError("Enter your username and password.");
       return;
     }
+    if (needs2FA && !totpCode.trim()) {
+      setError("Enter the 6-digit code from your authenticator app.");
+      return;
+    }
+
     setLoading(true);
     setError(null);
     try {
-      await login({ username: username.trim(), password });
-      toast.success("Signed in successfully");
+      if (needs2FA) {
+        await login({ username: username.trim(), password, totpCode: totpCode.trim() });
+        toast.success("Signed in successfully");
+      } else {
+        const res = await apiAuth.login({ username: username.trim(), password });
+        if (res.requires2FA) {
+          setNeeds2FA(true);
+          setError(null);
+          return;
+        }
+        await login({ username: username.trim(), password });
+        toast.success("Signed in successfully");
+      }
     } catch (err: any) {
-      setError(err.message || "Incorrect username or password.");
-      toast.error(err.message || "Failed to sign in.");
+      if (err.data?.requires2FA) {
+        if (needs2FA) {
+          setError(err.message || "Invalid authenticator code.");
+          setTotpCode("");
+        } else {
+          setNeeds2FA(true);
+          setError(null);
+        }
+      } else {
+        setError(err.message || "Incorrect username or password.");
+        toast.error(err.message || "Failed to sign in.");
+      }
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleBack = () => {
+    setNeeds2FA(false);
+    setTotpCode("");
+    setError(null);
   };
 
   return (
@@ -47,43 +82,85 @@ export function LoginPage() {
           <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-red-600 to-red-700 text-white font-black text-xl shadow-md shadow-red-500/25">
             A
           </div>
-          <h1 className="text-2xl font-bold text-slate-900">Sign in</h1>
-          <p className="mt-1 text-sm text-slate-600">Use the account provided by your manager.</p>
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
-            <Field label="Username" name="username">
-              <input
-                id="username"
-                name="username"
-                type="text"
-                autoComplete="username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                required
-                maxLength={120}
-                className="input"
-                placeholder="Enter your username"
-              />
-            </Field>
-            <Field label="Password" name="password">
-              <PasswordInput
-                id="password"
-                name="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                maxLength={100}
-              />
-            </Field>
-            {error && (
-              <p role="alert" className="text-sm font-medium text-red-600">
-                {error}
-              </p>
-            )}
-            <SubmitButton loading={loading} className="btn-primary w-full cursor-pointer">
-              Sign in
-            </SubmitButton>
-          </form>
+          {needs2FA ? (
+            <>
+              <h1 className="text-2xl font-bold text-slate-900">Two-Factor Authentication</h1>
+              <p className="mt-1 text-sm text-slate-600">Enter the 6-digit code from your authenticator app.</p>
+              <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
+                <Field label="Authenticator Code" name="totpCode">
+                  <input
+                    id="totpCode"
+                    name="totpCode"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    value={totpCode}
+                    onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                    required
+                    maxLength={6}
+                    className="input text-center text-2xl tracking-[0.3em] font-mono"
+                    placeholder="000000"
+                    autoFocus
+                  />
+                </Field>
+                {error && (
+                  <p role="alert" className="text-sm font-medium text-red-600">
+                    {error}
+                  </p>
+                )}
+                <SubmitButton loading={loading} className="btn-primary w-full cursor-pointer">
+                  Verify
+                </SubmitButton>
+                <button
+                  type="button"
+                  onClick={handleBack}
+                  className="w-full text-sm text-slate-500 hover:text-slate-700 cursor-pointer"
+                >
+                  Back to sign in
+                </button>
+              </form>
+            </>
+          ) : (
+            <>
+              <h1 className="text-2xl font-bold text-slate-900">Sign in</h1>
+              <p className="mt-1 text-sm text-slate-600">Use the account provided by your manager.</p>
+              <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
+                <Field label="Username" name="username">
+                  <input
+                    id="username"
+                    name="username"
+                    type="text"
+                    autoComplete="username"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    required
+                    maxLength={120}
+                    className="input"
+                    placeholder="Enter your username"
+                  />
+                </Field>
+                <Field label="Password" name="password">
+                  <PasswordInput
+                    id="password"
+                    name="password"
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    maxLength={100}
+                  />
+                </Field>
+                {error && (
+                  <p role="alert" className="text-sm font-medium text-red-600">
+                    {error}
+                  </p>
+                )}
+                <SubmitButton loading={loading} className="btn-primary w-full cursor-pointer">
+                  Sign in
+                </SubmitButton>
+              </form>
+            </>
+          )}
         </div>
       </section>
       <footer className="border-t border-red-100 bg-white/70 backdrop-blur-xs">

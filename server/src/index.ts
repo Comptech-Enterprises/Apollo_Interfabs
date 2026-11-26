@@ -11,6 +11,9 @@ import notificationRoutes from "./routes/notifications.js";
 import userRoutes from "./routes/users.js";
 import fabricTypeRoutes from "./routes/fabric-types.js";
 import accessControlRoutes from "./routes/access-control.js";
+import auditLogRoutes from "./routes/audit-logs.js";
+import ipWhitelistRoutes from "./routes/ip-whitelist.js";
+import { ipWhitelistCheck } from "./middleware/ip-check.js";
 
 const app = express();
 const PORT = Number(process.env.API_PORT) || 4000;
@@ -74,8 +77,14 @@ app.use(async (_req, _res, next) => {
   next();
 });
 
-// Resource Routers
+// Routes that must work before IP check (auth + IP management)
 app.use("/api/auth", authRoutes);
+app.use("/api/ip-whitelist", ipWhitelistRoutes);
+
+// IP whitelist middleware — blocks non-whitelisted IPs from all routes below
+app.use("/api", ipWhitelistCheck);
+
+// Resource Routers
 app.use("/api/skus", skuRoutes);
 app.use("/api/stock", stockRoutes);
 app.use("/api/po", poRoutes);
@@ -83,6 +92,7 @@ app.use("/api/notifications", notificationRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/fabric-types", fabricTypeRoutes);
 app.use("/api/access-control", accessControlRoutes);
+app.use("/api/audit-logs", auditLogRoutes);
 
 // Helper function to build API status metadata
 function getApiStatus() {
