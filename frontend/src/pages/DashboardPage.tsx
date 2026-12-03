@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { apiSkus } from "@/lib/api";
 import { formatMetres, formatPrice, isLowStock, stockColor } from "@/lib/format";
@@ -34,6 +35,75 @@ type SortKey = "code-asc" | "code-desc" | "stock-asc" | "stock-desc" | "name-asc
 type StockTab = "all" | "in" | "low" | "out";
 type ViewMode = "table" | "grid";
 
+function DashboardStockCell({
+  skuId, currentStock, canEdit, onSaved,
+}: {
+  skuId: string; currentStock: number; canEdit: boolean;
+  onSaved: (newVal: number) => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(String(currentStock));
+  const [saving, setSaving] = useState(false);
+
+  const handleSave = async () => {
+    const num = parseFloat(value);
+    if (isNaN(num) || num < 0) { toast.error("Enter a valid stock value."); return; }
+    setSaving(true);
+    try {
+      await apiSkus.adjustStock(skuId, num);
+      toast.success("Stock updated.");
+      setEditing(false);
+      onSaved(num);
+    } catch (err: any) {
+      toast.error(err.message || "Failed to update stock.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (!editing) {
+    return (
+      <div>
+        <p className="text-xs text-slate-500">In Stock</p>
+        <p className="text-base font-bold text-slate-900 flex items-center gap-1.5">
+          {formatMetres(currentStock)}
+          {canEdit && (
+            <button
+              onClick={() => { setValue(String(currentStock)); setEditing(true); }}
+              className="text-slate-400 hover:text-red-600 cursor-pointer"
+              title="Edit stock"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5">
+                <path d="M2.695 14.763l-1.262 3.154a.5.5 0 00.65.65l3.155-1.262a4 4 0 001.343-.885L17.5 5.5a2.121 2.121 0 00-3-3L3.58 13.42a4 4 0 00-.885 1.343z" />
+              </svg>
+            </button>
+          )}
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <p className="text-xs text-slate-500">In Stock</p>
+      <div className="flex items-center gap-1.5 mt-0.5">
+        <input
+          type="number" min="0" step="0.01" value={value}
+          onChange={(e) => setValue(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter") handleSave(); if (e.key === "Escape") setEditing(false); }}
+          className="input w-24 text-xs py-1" autoFocus disabled={saving}
+        />
+        <button onClick={handleSave} disabled={saving} className="text-xs font-medium text-green-600 hover:text-green-800 cursor-pointer">
+          {saving ? "..." : "Save"}
+        </button>
+        <button onClick={() => setEditing(false)} disabled={saving} className="text-xs font-medium text-slate-500 hover:text-slate-700 cursor-pointer">
+          Cancel
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function DashboardPage() {
   const { user, can, defaultRoute } = useAuth();
   const hasInventoryAccess = can("modules.inventory") && can("inventory.view");
@@ -44,6 +114,7 @@ export function DashboardPage() {
   const canNewPo = can("po.create");
   const canSeePrice = can("inventory.viewPrices");
   const canViewDetails = can("inventory.viewDetails");
+  const canEditSku = can("inventory.editSku");
   const canViewInactive = can("inventory.viewInactive");
 
   const [query, setQuery] = useState("");
@@ -629,10 +700,15 @@ export function DashboardPage() {
           </div>
 
           <div className="mt-4 grid grid-cols-2 gap-3 rounded-lg bg-white p-3 sm:grid-cols-4">
-            <div>
-              <p className="text-xs text-slate-500">In Stock</p>
-              <p className="text-base font-bold text-slate-900">{formatMetres(selected.currentStock)}</p>
-            </div>
+            <DashboardStockCell
+              skuId={selected.id}
+              currentStock={selected.currentStock}
+              canEdit={canEditSku}
+              onSaved={(newVal) => {
+                setSelected({ ...selected, currentStock: newVal });
+                setSkus((prev) => prev.map((s) => s.id === selected.id ? { ...s, currentStock: newVal } : s));
+              }}
+            />
             {canSeePrice && (
               <div>
                 <p className="text-xs text-slate-500">Selling Price / m</p>
