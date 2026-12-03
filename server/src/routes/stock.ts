@@ -43,6 +43,34 @@ router.post("/stock-in", requirePermission("purchases.create"), async (req, res)
       const itemCodeNorm = d.itemCode.trim().toUpperCase();
       const variantNorm = d.variant.trim();
 
+      if (d.existingSkuId) {
+        const sku = await Sku.findById(d.existingSkuId).session(session || null);
+        if (!sku) throw new Error("SKU not found.");
+
+        await StockIn.create(
+          [
+            {
+              skuId: sku._id,
+              supplierName: d.supplierName.trim(),
+              quantityMetres: d.quantityMetres,
+              purchaseDate: toDateOnly(d.purchaseDate),
+              costPricePerMetre: d.costPricePerMetre,
+              qualityStatus: "PENDING",
+              createdById: me.uid,
+            },
+          ],
+          { session }
+        );
+
+        const updated = await Sku.findByIdAndUpdate(
+          sku._id,
+          { $inc: { currentStock: d.quantityMetres } },
+          { returnDocument: "after", session: session || null }
+        );
+
+        return { sku: updated!, isNew: false };
+      }
+
       const existingCode = await Sku.findOne({ itemCode: { $regex: new RegExp(`^${escapeRegex(itemCodeNorm)}$`, "i") } }).session(session || null);
       if (existingCode) {
         throw new Error(`Item code "${itemCodeNorm}" is already in use.`);
@@ -102,18 +130,20 @@ router.post("/stock-in", requirePermission("purchases.create"), async (req, res)
         { returnDocument: "after", session: session || null }
       );
 
-      return { sku: updated! };
+      return { sku: updated!, isNew: true };
     });
 
-    const owners = await User.find({ role: { $in: ["OWNER", "SUPER_ADMIN"] }, active: true }).select("_id");
-    if (owners.length > 0) {
-      await Notification.insertMany(
-        owners.map((o) => ({
-          userId: o._id,
-          message: `New SKU "${result.sku.code}" created from purchase. Please set selling price.`,
-          link: `/skus/${result.sku._id}`,
-        }))
-      );
+    if (result.isNew) {
+      const owners = await User.find({ role: { $in: ["OWNER", "SUPER_ADMIN"] }, active: true }).select("_id");
+      if (owners.length > 0) {
+        await Notification.insertMany(
+          owners.map((o) => ({
+            userId: o._id,
+            message: `New SKU "${result.sku.code}" created from purchase. Please set selling price.`,
+            link: `/skus/${result.sku._id}`,
+          }))
+        );
+      }
     }
 
     res.status(201).json({

@@ -45,6 +45,7 @@ export const skuSchema = z.object({
 });
 
 export const stockInSchema = z.object({
+  existingSkuId: z.string().trim().optional(),
   itemCode: text("Item code", 40),
   fabricType: text("Fabric type", 50),
   variant: text("Variant", 50),
