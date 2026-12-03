@@ -706,7 +706,8 @@ export function DashboardPage() {
               canEdit={canEditSku}
               onSaved={(newVal) => {
                 setSelected({ ...selected, currentStock: newVal });
-                setSkus((prev) => prev.map((s) => s.id === selected.id ? { ...s, currentStock: newVal } : s));
+                setSuggestions((prev: Sku[]) => prev.map((s) => s.id === selected.id ? { ...s, currentStock: newVal } : s));
+                setResults((prev: Sku[]) => prev.map((s) => s.id === selected.id ? { ...s, currentStock: newVal } : s));
               }}
             />
             {canSeePrice && (
