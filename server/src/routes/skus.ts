@@ -347,6 +347,33 @@ router.put("/:id", requirePermission("inventory.editSku"), async (req, res) => {
   }
 });
 
+router.patch("/:id/stock", requirePermission("inventory.editSku"), async (req, res) => {
+  const me = (req as unknown as AuthenticatedRequest).user;
+  const skuId = String(req.params.id);
+  const { currentStock } = req.body;
+  if (currentStock === undefined || currentStock === null || Number(currentStock) < 0) {
+    res.status(400).json({ ok: false, message: "Valid stock value required." });
+    return;
+  }
+
+  const sku = await Sku.findById(skuId);
+  if (!sku) { res.status(404).json({ ok: false, message: "SKU not found." }); return; }
+
+  const oldStock = sku.currentStock;
+  sku.currentStock = Number(currentStock);
+  await sku.save();
+
+  await AuditLog.create({
+    actorId: me.uid,
+    action: "STOCK_ADJUSTED",
+    entity: "Sku",
+    entityId: skuId,
+    details: { oldStock, newStock: Number(currentStock) },
+  });
+
+  res.json({ ok: true, message: "Stock updated." });
+});
+
 router.patch("/:id/active", requirePermission("inventory.toggleSkuStatus"), async (req, res) => {
   const me = (req as unknown as AuthenticatedRequest).user;
   const active = Boolean(req.body.active);

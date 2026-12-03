@@ -126,6 +126,11 @@ export const apiSkus = {
       method: "PATCH",
       body: JSON.stringify({ active }),
     }),
+  adjustStock: (id: string, currentStock: number) =>
+    apiFetch<{ ok: boolean; message: string }>(`/skus/${id}/stock`, {
+      method: "PATCH",
+      body: JSON.stringify({ currentStock }),
+    }),
 };
 
 // Stock & Sales
