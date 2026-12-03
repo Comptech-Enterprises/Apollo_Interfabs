@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
@@ -27,6 +27,11 @@ export function PurchasesPage() {
 
   const [skus, setSkus] = useState<any[]>([]);
   const [filters, setFilters] = useState({ sku: "", supplier: "", quality: "", from: "", to: "" });
+  const [skuSearch, setSkuSearch] = useState("");
+  const [showSkuDrop, setShowSkuDrop] = useState(false);
+  const [skuHighlight, setSkuHighlight] = useState(-1);
+  const skuWrapRef = useRef<HTMLDivElement>(null);
+  const skuInputRef = useRef<HTMLInputElement>(null);
   const [data, setData] = useState<{ rows: any[]; count: number; page: number; pages: number }>({
     rows: [],
     count: 0,
@@ -39,8 +44,25 @@ export function PurchasesPage() {
 
   useEffect(() => {
     if (!hasAccess) return;
-    apiSkus.list().then(setSkus).catch(console.error);
+    apiSkus.list().then((d) => setSkus(Array.isArray(d) ? d : (d as any).items ?? [])).catch(console.error);
   }, [hasAccess]);
+
+  useEffect(() => {
+    function h(e: MouseEvent) {
+      if (skuWrapRef.current && !skuWrapRef.current.contains(e.target as Node)) setShowSkuDrop(false);
+    }
+    document.addEventListener("mousedown", h);
+    return () => document.removeEventListener("mousedown", h);
+  }, []);
+
+  const skuSuggestions = useMemo(() => {
+    const tokens = skuSearch.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (tokens.length === 0) return skus.slice(0, 20);
+    return skus.filter((s) => {
+      const hay = `${s.code} ${s.fabricName ?? ""} ${s.fabricType ?? ""} ${s.variant ?? ""} ${s.warehouse ?? ""}`.toLowerCase();
+      return tokens.every((t) => hay.includes(t));
+    });
+  }, [skus, skuSearch]);
 
   const loadPurchases = (p = 1, f = filters, append = false) => {
     if (!hasAccess || isFetchingRef.current) return;
@@ -137,22 +159,61 @@ export function PurchasesPage() {
         }
       />
       <form onSubmit={handleFilterSubmit} role="search" className="card mb-4 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-6">
-        <div>
-          <label htmlFor="sku" className="mb-1 block text-sm font-medium text-slate-700">SKU / Fabric</label>
-          <select
-            id="sku"
-            name="sku"
-            value={filters.sku}
-            onChange={(e) => setFilters((f) => ({ ...f, sku: e.target.value }))}
-            className="input"
-          >
-            <option value="">All SKUs</option>
-            {skus.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.code} - {s.fabricName} ({s.variant})
-              </option>
-            ))}
-          </select>
+        <div ref={skuWrapRef} className="relative">
+          <label htmlFor="skuFilter" className="mb-1 block text-sm font-medium text-slate-700">SKU / Fabric</label>
+          <div className="relative">
+            <svg className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" />
+            </svg>
+            <input
+              ref={skuInputRef}
+              id="skuFilter"
+              type="text"
+              value={skuSearch}
+              onChange={(e) => {
+                setSkuSearch(e.target.value);
+                if (filters.sku) setFilters((f) => ({ ...f, sku: "" }));
+                setSkuHighlight(-1);
+                setShowSkuDrop(true);
+              }}
+              onFocus={() => { if (!filters.sku) setShowSkuDrop(true); }}
+              onKeyDown={(e) => {
+                if (!showSkuDrop || skuSuggestions.length === 0) return;
+                if (e.key === "ArrowDown") { e.preventDefault(); setSkuHighlight((i) => Math.min(i + 1, skuSuggestions.length - 1)); }
+                else if (e.key === "ArrowUp") { e.preventDefault(); setSkuHighlight((i) => Math.max(i - 1, 0)); }
+                else if (e.key === "Enter") {
+                  e.preventDefault();
+                  const pick = skuHighlight >= 0 ? skuSuggestions[skuHighlight] : skuSuggestions.length === 1 ? skuSuggestions[0] : null;
+                  if (pick) { setFilters((f) => ({ ...f, sku: pick.id })); setSkuSearch(pick.code); setShowSkuDrop(false); setSkuHighlight(-1); }
+                } else if (e.key === "Escape") setShowSkuDrop(false);
+              }}
+              placeholder="Search SKU..."
+              maxLength={100}
+              autoComplete="off"
+              className="input pl-9 pr-8"
+            />
+            {(skuSearch || filters.sku) && (
+              <button type="button" onClick={() => { setSkuSearch(""); setFilters((f) => ({ ...f, sku: "" })); setShowSkuDrop(false); skuInputRef.current?.focus(); }} className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:text-slate-600 cursor-pointer" aria-label="Clear">
+                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+              </button>
+            )}
+          </div>
+          {showSkuDrop && !filters.sku && (
+            <div className="absolute z-30 mt-1 max-h-60 w-full overflow-auto rounded-xl border border-slate-200 bg-white shadow-lg">
+              {skuSuggestions.length > 0 ? (
+                <ul>
+                  {skuSuggestions.map((s, i) => (
+                    <li key={s.id} onMouseDown={() => { setFilters((f) => ({ ...f, sku: s.id })); setSkuSearch(s.code); setShowSkuDrop(false); setSkuHighlight(-1); }} onMouseEnter={() => setSkuHighlight(i)} className={`cursor-pointer px-3 py-2 text-sm ${i === skuHighlight ? "bg-red-50" : "hover:bg-slate-50"} ${i > 0 ? "border-t border-slate-100" : ""}`}>
+                      <span className="font-mono font-bold text-slate-900">{s.code}</span>
+                      <span className="ml-1.5 text-slate-600">{s.fabricName} ({s.variant})</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="px-3 py-2 text-sm text-slate-500">No match</div>
+              )}
+            </div>
+          )}
         </div>
         <div>
           <label htmlFor="supplier" className="mb-1 block text-sm font-medium text-slate-700">Supplier</label>
