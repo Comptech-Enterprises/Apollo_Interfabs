@@ -21,6 +21,7 @@ import { FabricTypesPage } from "./pages/FabricTypesPage";
 import { AccessManagementPage } from "./pages/AccessManagementPage";
 import { AuditLogsPage } from "./pages/AuditLogsPage";
 import { IPWhitelistPage } from "./pages/IPWhitelistPage";
+import { CurrentStockPage } from "./pages/CurrentStockPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 
 export default function App() {
@@ -32,6 +33,7 @@ export default function App() {
           <Route path="/" element={<LoginPage />} />
           <Route element={<AppLayout />}>
             <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/current-stock" element={<CurrentStockPage />} />
             <Route path="/skus" element={<SkusPage />} />
             <Route path="/skus/new" element={<NewSkuPage />} />
             <Route path="/skus/:id" element={<SkuDetailPage />} />

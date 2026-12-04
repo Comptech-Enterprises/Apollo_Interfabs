@@ -16,6 +16,7 @@ export type NavItem = { href: string; label: string; roles?: string[]; permissio
 
 export const navItems: NavItem[] = [
   { href: "/dashboard", label: "Inventory", permission: "modules.inventory" },
+  { href: "/current-stock", label: "Current Stock", permission: "inventory.view" },
   { href: "/skus", label: "SKUs", permission: "modules.skus" },
   { href: "/po", label: "PO", permission: "modules.po" },
   { href: "/purchases", label: "Purchases", permission: "modules.purchases" },
