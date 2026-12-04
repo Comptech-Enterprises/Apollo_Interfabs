@@ -393,7 +393,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, Record<PermissionKey, boolea
   OWNER: buildFullPermissions(),
   MANAGER: {
     "modules.inventory": true,
-    "modules.skus": false,
+    "modules.skus": true,
     "modules.sales": true,
     "modules.purchases": true,
     "modules.po": false,
@@ -403,12 +403,12 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, Record<PermissionKey, boolea
     "inventory.view": true,
     "inventory.viewPrices": true,
     "inventory.viewPriceHistory": false,
-    "inventory.viewDetails": false,
+    "inventory.viewDetails": true,
     "inventory.viewInactive": false,
     "inventory.viewUnpriced": true,
     "inventory.createSku": true,
     "inventory.editSku": true,
-    "inventory.editSellingPrice": false,
+    "inventory.editSellingPrice": true,
     "inventory.toggleSkuStatus": true,
 
     "sales.view": true,
