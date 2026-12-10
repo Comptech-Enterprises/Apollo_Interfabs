@@ -1,15 +1,48 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { apiSkus } from "@/lib/api";
 import { formatMetres, stockColor } from "@/lib/format";
 import { AccessDenied, PageHeader } from "@/components/ui";
 import { TableSkeleton } from "@/components/TableSkeleton";
 
+type Draft = { id: string; perRoll: string; rolls: string; total: string };
+type Field = Exclude<keyof Draft, "id">;
+
+const FIELDS: { key: Field; label: string }[] = [
+  { key: "perRoll", label: "Metres per roll" },
+  { key: "rolls", label: "Rolls" },
+  { key: "total", label: "Total metres" },
+];
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+function rollCount(total: number, perRoll: number): number | null {
+  return perRoll > 0 ? round2(total / perRoll) : null;
+}
+
+// Total metres is what gets saved as stock. Rolls is derived from it, so only
+// typing in "Rolls" changes the total; changing metres per roll never does.
+function updateDraft(draft: Draft, key: Field, value: string): Draft {
+  const next = { ...draft, [key]: value };
+  const perRoll = Number(next.perRoll);
+  if (key === "rolls") {
+    if (value !== "" && perRoll > 0) next.total = String(round2(Number(value) * perRoll));
+  } else {
+    const rolls = next.total === "" ? null : rollCount(Number(next.total), perRoll);
+    next.rolls = rolls === null ? "" : String(rolls);
+  }
+  return next;
+}
+
 export function CurrentStockPage() {
   const { can, defaultRoute } = useAuth();
   const hasAccess = can("inventory.view");
   const canViewDetails = can("inventory.viewDetails");
+  const canEdit = can("inventory.editSku");
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [saving, setSaving] = useState(false);
   const [skus, setSkus] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -47,6 +80,86 @@ export function CurrentStockPage() {
 
   const totalStock = useMemo(() => filtered.reduce((sum, s) => sum + Number(s.currentStock), 0), [filtered]);
 
+  const startEdit = (s: any) => {
+    const perRoll = Number(s.sizeMtr) || 0;
+    const rolls = rollCount(Number(s.currentStock), perRoll);
+    setDraft({
+      id: s.id,
+      perRoll: perRoll ? String(perRoll) : "",
+      rolls: rolls === null ? "" : String(rolls),
+      total: String(s.currentStock),
+    });
+  };
+
+  const save = async () => {
+    if (!draft) return;
+    const total = Number(draft.total);
+    const perRoll = draft.perRoll === "" ? undefined : Number(draft.perRoll);
+    if (draft.total === "" || !(total >= 0)) return void toast.error("Enter total metres (0 or more).");
+    if (perRoll !== undefined && !(perRoll > 0)) return void toast.error("Metres per roll must be more than 0.");
+    setSaving(true);
+    try {
+      await apiSkus.adjustStock(draft.id, total, perRoll);
+      setSkus((list) =>
+        list.map((s) => (s.id === draft.id ? { ...s, currentStock: total, sizeMtr: perRoll ?? s.sizeMtr } : s))
+      );
+      setDraft(null);
+      toast.success("Stock updated.");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not update stock.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const draftInput = (key: Field, label: string) => (
+    <input
+      type="number"
+      min="0"
+      step="any"
+      inputMode="decimal"
+      aria-label={label}
+      className="input w-28 text-right"
+      value={draft?.[key] ?? ""}
+      disabled={saving || (key === "rolls" && !(Number(draft?.perRoll) > 0))}
+      onChange={(e) => setDraft((d) => d && updateDraft(d, key, e.target.value))}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") save();
+        if (e.key === "Escape") setDraft(null);
+      }}
+    />
+  );
+
+  const editButtons = (s: any) =>
+    draft?.id === s.id ? (
+      <div className="flex justify-end gap-3 text-sm font-semibold">
+        <button type="button" onClick={save} disabled={saving} className="text-red-700 hover:underline">
+          {saving ? "Saving..." : "Save"}
+        </button>
+        <button type="button" onClick={() => setDraft(null)} disabled={saving} className="text-slate-500 hover:underline">
+          Cancel
+        </button>
+      </div>
+    ) : (
+      <button
+        type="button"
+        onClick={() => startEdit(s)}
+        disabled={saving}
+        className="text-sm font-semibold text-red-700 hover:underline"
+      >
+        Edit
+      </button>
+    );
+
+  const display = (s: any) => {
+    const perRoll = Number(s.sizeMtr) || 0;
+    const rolls = rollCount(Number(s.currentStock), perRoll);
+    return {
+      perRoll: perRoll ? formatMetres(perRoll) : "—",
+      rolls: rolls === null ? "—" : rolls.toLocaleString("en-IN"),
+    };
+  };
+
   if (!hasAccess) return <AccessDenied fallbackTo={defaultRoute} />;
 
   return (
@@ -83,7 +196,7 @@ export function CurrentStockPage() {
       </div>
 
       {loading ? (
-        <TableSkeleton cols={4} />
+        <TableSkeleton cols={7} />
       ) : filtered.length === 0 ? (
         <div className="card text-center py-10 text-slate-500">No SKUs found.</div>
       ) : (
@@ -101,12 +214,17 @@ export function CurrentStockPage() {
                   <th className="th">Fabric</th>
                   <th className="th">Variant</th>
                   <th className="th">Warehouse</th>
-                  <th className="th text-right">Current Stock</th>
+                  <th className="th text-right">Metres per Roll</th>
+                  <th className="th text-right">Rolls</th>
+                  <th className="th text-right">Total Metres</th>
+                  {canEdit && <th className="th text-right">Action</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filtered.map((s) => {
                   const sc = stockColor(Number(s.currentStock));
+                  const editing = draft?.id === s.id;
+                  const shown = display(s);
                   return (
                     <tr key={s.id}>
                       <td className="td font-mono font-semibold">
@@ -119,11 +237,18 @@ export function CurrentStockPage() {
                       <td className="td">{s.fabricType}</td>
                       <td className="td">{s.variant}</td>
                       <td className="td">{s.warehouse}</td>
+                      <td className="td text-right">{editing ? draftInput("perRoll", "Metres per roll") : shown.perRoll}</td>
+                      <td className="td text-right">{editing ? draftInput("rolls", "Rolls") : shown.rolls}</td>
                       <td className="td text-right">
-                        <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-bold ${sc.badge}`}>
-                          {formatMetres(s.currentStock)}
-                        </span>
+                        {editing ? (
+                          draftInput("total", "Total metres")
+                        ) : (
+                          <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-bold ${sc.badge}`}>
+                            {formatMetres(s.currentStock)}
+                          </span>
+                        )}
                       </td>
+                      {canEdit && <td className="td text-right">{editButtons(s)}</td>}
                     </tr>
                   );
                 })}
@@ -151,6 +276,24 @@ export function CurrentStockPage() {
                   <p className="mt-1 text-xs text-slate-600">
                     {s.fabricType} · {s.variant} · {s.warehouse}
                   </p>
+                  {draft?.id === s.id ? (
+                    <div className="mt-3 space-y-2">
+                      {FIELDS.map((f) => (
+                        <div key={f.key} className="flex items-center justify-between gap-2 text-sm text-slate-700">
+                          <span>{f.label}</span>
+                          {draftInput(f.key, f.label)}
+                        </div>
+                      ))}
+                      {editButtons(s)}
+                    </div>
+                  ) : (
+                    <div className="mt-2 flex items-center justify-between gap-2 text-xs text-slate-600">
+                      <span>
+                        Per roll: {display(s).perRoll} · Rolls: {display(s).rolls}
+                      </span>
+                      {canEdit && editButtons(s)}
+                    </div>
+                  )}
                 </li>
               );
             })}

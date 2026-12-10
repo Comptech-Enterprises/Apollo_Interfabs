@@ -70,7 +70,7 @@ router.get(
     const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 30));
 
     const projection =
-      "_id code itemCode fabricName fabricType variant pattern otherIdentifiers warehouse currentStock lowStockThreshold active sellingPricePerMetre";
+      "_id code itemCode fabricName fabricType variant pattern otherIdentifiers warehouse sizeMtr currentStock lowStockThreshold active sellingPricePerMetre";
 
     if (hasPage) {
       const [skus, total] = await Promise.all([
@@ -93,6 +93,7 @@ router.get(
           pattern: s.pattern,
           otherIdentifiers: s.otherIdentifiers,
           warehouse: s.warehouse,
+          sizeMtr: s.sizeMtr ?? null,
           currentStock: Number(s.currentStock),
           lowStockThreshold: Number(s.lowStockThreshold),
           active: s.active,
@@ -122,6 +123,7 @@ router.get(
         pattern: s.pattern,
         otherIdentifiers: s.otherIdentifiers,
         warehouse: s.warehouse,
+        sizeMtr: s.sizeMtr ?? null,
         currentStock: Number(s.currentStock),
         lowStockThreshold: Number(s.lowStockThreshold),
         active: s.active,
@@ -350,9 +352,14 @@ router.put("/:id", requirePermission("inventory.editSku"), async (req, res) => {
 router.patch("/:id/stock", requirePermission("inventory.editSku"), async (req, res) => {
   const me = (req as unknown as AuthenticatedRequest).user;
   const skuId = String(req.params.id);
-  const { currentStock } = req.body;
-  if (currentStock === undefined || currentStock === null || Number(currentStock) < 0) {
+  const { currentStock, sizeMtr } = req.body;
+  if (currentStock === undefined || currentStock === null || !Number.isFinite(Number(currentStock)) || Number(currentStock) < 0) {
     res.status(400).json({ ok: false, message: "Valid stock value required." });
+    return;
+  }
+  // sizeMtr (metres per roll) is optional; omit it to leave it unchanged.
+  if (sizeMtr !== undefined && (!Number.isFinite(Number(sizeMtr)) || Number(sizeMtr) <= 0)) {
+    res.status(400).json({ ok: false, message: "Metres per roll must be more than 0." });
     return;
   }
 
@@ -360,7 +367,9 @@ router.patch("/:id/stock", requirePermission("inventory.editSku"), async (req, r
   if (!sku) { res.status(404).json({ ok: false, message: "SKU not found." }); return; }
 
   const oldStock = sku.currentStock;
+  const oldSizeMtr = sku.sizeMtr;
   sku.currentStock = Number(currentStock);
+  if (sizeMtr !== undefined) sku.sizeMtr = Number(sizeMtr);
   await sku.save();
 
   await AuditLog.create({
@@ -368,7 +377,11 @@ router.patch("/:id/stock", requirePermission("inventory.editSku"), async (req, r
     action: "STOCK_ADJUSTED",
     entity: "Sku",
     entityId: skuId,
-    details: { oldStock, newStock: Number(currentStock) },
+    details: {
+      oldStock,
+      newStock: Number(currentStock),
+      ...(sizeMtr !== undefined ? { oldSizeMtr, newSizeMtr: Number(sizeMtr) } : {}),
+    },
   });
 
   res.json({ ok: true, message: "Stock updated." });

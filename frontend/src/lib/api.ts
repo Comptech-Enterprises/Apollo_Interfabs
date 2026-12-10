@@ -126,10 +126,10 @@ export const apiSkus = {
       method: "PATCH",
       body: JSON.stringify({ active }),
     }),
-  adjustStock: (id: string, currentStock: number) =>
+  adjustStock: (id: string, currentStock: number, sizeMtr?: number) =>
     apiFetch<{ ok: boolean; message: string }>(`/skus/${id}/stock`, {
       method: "PATCH",
-      body: JSON.stringify({ currentStock }),
+      body: JSON.stringify({ currentStock, sizeMtr }),
     }),
 };
 
