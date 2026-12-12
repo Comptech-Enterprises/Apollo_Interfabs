@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
-import { WhitelistedIP } from "../db.js";
+import { WhitelistedIP, User } from "../db.js";
+import { verifySession } from "./auth.js";
 
 let cachedIPs: string[] = [];
 let lastFetch = 0;
@@ -21,6 +22,34 @@ function extractIP(req: Request): string {
   return ip;
 }
 
+const OWNER_ROLE = "OWNER";
+
+async function isOwnerRequest(req: Request): Promise<boolean> {
+  try {
+    // Sign-in attempt: look the account up by the submitted username.
+    if (req.method === "POST" && req.path === "/auth/login") {
+      const key = String(req.body?.username ?? "").trim().toLowerCase();
+      if (!key) return false;
+      const compact = key.replace(/\s+/g, "");
+      const user = await User.findOne({
+        $or: [{ username: key }, { email: key }, { username: compact }],
+      })
+        .select("role active")
+        .lean();
+      return !!user && user.active && user.role === OWNER_ROLE;
+    }
+
+    // Everything else: signed-in owner (role re-checked in the database).
+    const header = req.headers.authorization;
+    const session = await verifySession(header?.startsWith("Bearer ") ? header.slice(7) : undefined);
+    if (!session) return false;
+    const user = await User.findById(session.uid).select("role active").lean();
+    return !!user && user.active && user.role === OWNER_ROLE;
+  } catch {
+    return false;
+  }
+}
+
 export async function ipWhitelistCheck(req: Request, res: Response, next: NextFunction) {
   const allowedIPs = await getWhitelistedIPs();
 
@@ -37,6 +66,14 @@ export async function ipWhitelistCheck(req: Request, res: Response, next: NextFu
   }
 
   if (allowedIPs.includes(clientIP)) {
+    next();
+    return;
+  }
+
+  // Owners are exempt from the IP whitelist. A blocked IP gets the same 403 for
+  // every non-owner (or unknown) account, so it learns nothing beyond which
+  // usernames are owners.
+  if (await isOwnerRequest(req)) {
     next();
     return;
   }
