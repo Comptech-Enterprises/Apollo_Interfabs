@@ -78,7 +78,8 @@ export async function ipWhitelistCheck(req: Request, res: Response, next: NextFu
     return;
   }
 
-  res.status(403).json({ ok: false, message: "Access denied. Your IP is not authorised." });
+  console.warn(`[IP-BLOCK] Denied request from ${clientIP} to ${req.method} ${req.path}`);
+  res.status(403).json({ ok: false, message: `Access denied. Your IP (${clientIP}) is not authorised.` });
 }
 
 export function clearIPCache() {
