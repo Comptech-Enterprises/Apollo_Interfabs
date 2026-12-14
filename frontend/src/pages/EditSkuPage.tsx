@@ -21,13 +21,12 @@ export function EditSkuPage() {
       .then((s) => {
         setInitial({
           id: s.id,
-          code: s.code,
-          fabricName: s.fabricName,
-          fabricType: s.fabricType,
-          variant: s.variant,
-
+          code: s.code ?? "",
+          fabricName: s.fabricName ?? "",
+          fabricType: s.fabricType ?? "",
+          variant: s.variant ?? "",
           otherIdentifiers: s.otherIdentifiers ?? "",
-          warehouse: s.warehouse,
+          warehouse: s.warehouse ?? "Warehouse 1",
           sellingPricePerMetre: s.sellingPricePerMetre !== undefined ? String(s.sellingPricePerMetre) : "",
           lowStockThreshold: String(s.lowStockThreshold ?? 0),
         });

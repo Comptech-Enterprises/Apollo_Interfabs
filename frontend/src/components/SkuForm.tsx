@@ -105,12 +105,11 @@ export function SkuForm({
     setErrors({});
 
     const payload = {
-      code: v.code.trim().toUpperCase(),
-      fabricName: v.fabricName.trim(),
-      fabricType: v.fabricType.trim(),
-      variant: v.variant.trim(),
-
-      otherIdentifiers: v.otherIdentifiers.trim() || undefined,
+      code: (v.code ?? "").trim().toUpperCase(),
+      fabricName: (v.fabricName ?? "").trim(),
+      fabricType: (v.fabricType ?? "").trim(),
+      variant: (v.variant ?? "").trim(),
+      otherIdentifiers: (v.otherIdentifiers ?? "").trim() || undefined,
       warehouse: v.warehouse,
       sellingPricePerMetre: Number(v.sellingPricePerMetre) || 0,
       lowStockThreshold: Number(v.lowStockThreshold) || 0,
