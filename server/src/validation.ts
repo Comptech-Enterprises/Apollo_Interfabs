@@ -51,8 +51,8 @@ export const stockInSchema = z.object({
   variant: text("Variant", 50),
   warehouse: z.enum(WAREHOUSES, { errorMap: () => ({ message: "Select a warehouse" }) }),
   supplierName: text("Supplier name"),
-  quantityInches: nonNegative("Quantity inches"),
-  quantityMetres: money("Quantity metres"),
+  unitType: z.enum(["metres", "rolls", "boxes", "pairs"], { errorMap: () => ({ message: "Select a unit type" }) }),
+  quantity: money("Quantity"),
   costPricePerMetre: money("Cost price"),
   purchaseDate: dateString,
 });

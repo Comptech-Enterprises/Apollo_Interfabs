@@ -290,7 +290,7 @@ export function PurchasesPage() {
                   <th className="th">Date</th>
                   <th className="th">SKU</th>
                   <th className="th">Supplier</th>
-                  <th className="th text-right">Metres</th>
+                  <th className="th text-right">Quantity</th>
                   {canViewCostPrice && <th className="th text-right">Cost / m</th>}
                   <th className="th">Quality status</th>
                   {canVoid && <th className="th"><span className="sr-only">Actions</span></th>}
@@ -315,7 +315,7 @@ export function PurchasesPage() {
                         )}
                       </td>
                       <td className="td">{r.supplierName}</td>
-                      <td className="td text-right font-mono font-medium">{formatMetres(r.quantityMetres)}</td>
+                      <td className="td text-right font-mono font-medium">{r.quantity ?? r.quantityMetres} {r.unitType ?? "metres"}</td>
                       {canViewCostPrice && (
                         <td className="td text-right">
                           {r.costPricePerMetre !== undefined ? formatPrice(r.costPricePerMetre) : "—"}
@@ -353,7 +353,7 @@ export function PurchasesPage() {
                             <VoidButton
                               id={r.id}
                               kind="stockin"
-                              label={`${r.sku?.code ?? "Purchase"}, ${formatMetres(r.quantityMetres)}`}
+                              label={`${r.sku?.code ?? "Purchase"}, ${r.quantity ?? r.quantityMetres} ${r.unitType ?? "metres"}`}
                               onSuccess={() => loadPurchases()}
                             />
                           )}
@@ -388,7 +388,7 @@ export function PurchasesPage() {
                   </div>
                   <p className="mt-1 break-words text-sm font-medium">{r.supplierName}</p>
                   <p className="mt-1 text-sm font-mono text-slate-700">
-                    {formatMetres(r.quantityMetres)}
+                    {r.quantity ?? r.quantityMetres} {r.unitType ?? "metres"}
                     {canViewCostPrice && r.costPricePerMetre !== undefined
                       ? ` - ${formatPrice(r.costPricePerMetre)}/m`
                       : ""}
@@ -424,7 +424,7 @@ export function PurchasesPage() {
                       <VoidButton
                         id={r.id}
                         kind="stockin"
-                        label={`${r.sku?.code ?? "Purchase"}, ${formatMetres(r.quantityMetres)}`}
+                        label={`${r.sku?.code ?? "Purchase"}, ${r.quantity ?? r.quantityMetres} ${r.unitType ?? "metres"}`}
                         onSuccess={() => loadPurchases()}
                       />
                     ) : null}

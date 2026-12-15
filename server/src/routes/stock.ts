@@ -52,7 +52,8 @@ router.post("/stock-in", requirePermission("purchases.create"), async (req, res)
             {
               skuId: sku._id,
               supplierName: d.supplierName.trim(),
-              quantityMetres: d.quantityMetres,
+              unitType: d.unitType,
+              quantity: d.quantity,
               purchaseDate: toDateOnly(d.purchaseDate),
               costPricePerMetre: d.costPricePerMetre,
               qualityStatus: "PENDING",
@@ -64,7 +65,7 @@ router.post("/stock-in", requirePermission("purchases.create"), async (req, res)
 
         const updated = await Sku.findByIdAndUpdate(
           sku._id,
-          { $inc: { currentStock: d.quantityMetres } },
+          { $inc: { currentStock: d.quantity } },
           { returnDocument: "after", session: session || null }
         );
 
@@ -76,10 +77,9 @@ router.post("/stock-in", requirePermission("purchases.create"), async (req, res)
         throw new Error(`Item code "${itemCodeNorm}" is already in use.`);
       }
 
-      const inchStr = d.quantityInches > 0 ? String(d.quantityInches) : "0";
-      const metreStr = String(d.quantityMetres);
+      const qtyStr = String(d.quantity);
       const variantCode = variantNorm.toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/(^-|-$)/g, "");
-      const skuCode = `${itemCodeNorm}-${variantCode}-${inchStr}-${metreStr}`;
+      const skuCode = `${itemCodeNorm}-${variantCode}-${qtyStr}`;
 
       await FabricType.updateOne(
         { name: { $regex: new RegExp(`^${escapeRegex(d.fabricType.trim())}$`, "i") } },
@@ -95,8 +95,8 @@ router.post("/stock-in", requirePermission("purchases.create"), async (req, res)
             fabricName: d.fabricType.trim(),
             fabricType: d.fabricType.trim(),
             variant: variantNorm,
-            sizeInch: d.quantityInches,
-            sizeMtr: d.quantityMetres,
+            uom: d.unitType,
+            sizeMtr: d.quantity,
             warehouse: d.warehouse,
             sellingPricePerMetre: 0,
             lowStockThreshold: 0,
@@ -114,7 +114,8 @@ router.post("/stock-in", requirePermission("purchases.create"), async (req, res)
           {
             skuId: sku._id,
             supplierName: d.supplierName.trim(),
-            quantityMetres: d.quantityMetres,
+            unitType: d.unitType,
+            quantity: d.quantity,
             purchaseDate: toDateOnly(d.purchaseDate),
             costPricePerMetre: d.costPricePerMetre,
             qualityStatus: "PENDING",
@@ -126,7 +127,7 @@ router.post("/stock-in", requirePermission("purchases.create"), async (req, res)
 
       const updated = await Sku.findByIdAndUpdate(
         sku._id,
-        { $inc: { currentStock: d.quantityMetres } },
+        { $inc: { currentStock: d.quantity } },
         { returnDocument: "after", session: session || null }
       );
 
@@ -335,8 +336,8 @@ router.post("/void-stockin", requirePermission("purchases.void"), async (req, re
       if (si.voidedAt) throw new Error("This entry has already been voided.");
 
       const upd = await Sku.findOneAndUpdate(
-        { _id: si.skuId, currentStock: { $gte: si.quantityMetres } },
-        { $inc: { currentStock: -si.quantityMetres } },
+        { _id: si.skuId, currentStock: { $gte: si.quantity } },
+        { $inc: { currentStock: -si.quantity } },
         { returnDocument: "after", session: session || null }
       );
       if (!upd) throw new Error("Cannot void: part of this stock has already been sold.");

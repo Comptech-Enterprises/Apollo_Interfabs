@@ -35,8 +35,8 @@ export function NewStockInPage() {
   const [fabricType, setFabricType] = useState("");
   const [variant, setVariant] = useState("");
   const [warehouse, setWarehouse] = useState("");
-  const [quantityInches, setQuantityInches] = useState("");
-  const [quantityMetres, setQuantityMetres] = useState("");
+  const [unitType, setUnitType] = useState("metres");
+  const [quantity, setQuantity] = useState("");
   const [supplierName, setSupplierName] = useState("");
   const [costPricePerMetre, setCostPricePerMetre] = useState("");
   const [purchaseDate, setPurchaseDate] = useState(todayIST());
@@ -174,7 +174,7 @@ export function NewStockInPage() {
 
   const skuCodePreview =
     itemCode && variant
-      ? `${itemCode.toUpperCase()}-${variant.toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/(^-|-$)/g, "")}-${quantityInches || "0"}-${quantityMetres || "0"}`
+      ? `${itemCode.toUpperCase()}-${variant.toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/(^-|-$)/g, "")}-${quantity || "0"}`
       : "";
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -185,8 +185,8 @@ export function NewStockInPage() {
     if (!variant.trim()) errs.variant = "Enter variant";
     if (!warehouse) errs.warehouse = "Select warehouse";
     if (!supplierName.trim()) errs.supplierName = "Enter supplier name";
-    const qm = Number(quantityMetres);
-    if (!qm || qm <= 0) errs.quantityMetres = "Enter valid quantity in metres";
+    const qty = Number(quantity);
+    if (!qty || qty <= 0) errs.quantity = "Enter valid quantity";
     const cost = Number(costPricePerMetre);
     if (!cost || cost <= 0) errs.costPricePerMetre = "Enter valid cost price";
     if (!selectedSku && codeStatus === "taken") errs.itemCode = "Item code already in use. Regenerate.";
@@ -205,8 +205,8 @@ export function NewStockInPage() {
         variant: variant.trim(),
         warehouse,
         supplierName: supplierName.trim(),
-        quantityInches: Number(quantityInches) || 0,
-        quantityMetres: qm,
+        unitType,
+        quantity: qty,
         costPricePerMetre: cost,
         purchaseDate,
       };
@@ -437,31 +437,30 @@ export function NewStockInPage() {
               />
             </Field>
 
-            <Field label="Quantity (inches)" name="quantityInches" error={errors.quantityInches}>
-              <input
-                id="quantityInches"
-                type="number"
-                step="0.01"
-                min="0"
-                max="99999999"
-                inputMode="decimal"
-                value={quantityInches}
-                onChange={(e) => setQuantityInches(e.target.value)}
-                placeholder="e.g. 48"
+            <Field label="Unit type" name="unitType">
+              <select
+                id="unitType"
+                value={unitType}
+                onChange={(e) => setUnitType(e.target.value)}
                 className="input"
-              />
+              >
+                <option value="metres">Metres</option>
+                <option value="rolls">Rolls</option>
+                <option value="boxes">Boxes</option>
+                <option value="pairs">Pairs</option>
+              </select>
             </Field>
 
-            <Field label="Quantity (metres)" name="quantityMetres" error={errors.quantityMetres}>
+            <Field label="Quantity" name="quantity" error={errors.quantity}>
               <input
-                id="quantityMetres"
+                id="quantity"
                 type="number"
                 step="0.01"
                 min="0.01"
                 max="99999999"
                 inputMode="decimal"
-                value={quantityMetres}
-                onChange={(e) => setQuantityMetres(e.target.value)}
+                value={quantity}
+                onChange={(e) => setQuantity(e.target.value)}
                 placeholder="e.g. 500"
                 required
                 className="input"

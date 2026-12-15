@@ -166,7 +166,8 @@ export interface IStockIn {
   _id: Types.ObjectId;
   skuId: Types.ObjectId;
   supplierName: string;
-  quantityMetres: number;
+  unitType: string;
+  quantity: number;
   purchaseDate: Date;
   costPricePerMetre: number;
   qualityStatus: QualityStatus;
@@ -186,7 +187,8 @@ const stockInSchema = new Schema<IStockIn>(
   {
     skuId: { type: Schema.Types.ObjectId, ref: "Sku", required: true },
     supplierName: { type: String, required: true, trim: true },
-    quantityMetres: { type: Number, required: true },
+    unitType: { type: String, enum: ["metres", "rolls", "boxes", "pairs"], default: "metres" },
+    quantity: { type: Number, required: true },
     purchaseDate: { type: Date, required: true },
     costPricePerMetre: { type: Number, required: true },
     qualityStatus: {
