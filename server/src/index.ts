@@ -80,8 +80,8 @@ app.use(async (_req, _res, next) => {
 // IP whitelist management — must be before the IP check so admins can always manage IPs
 app.use("/api/ip-whitelist", ipWhitelistRoutes);
 
-// IP whitelist middleware — blocks ALL routes below including login
-app.use("/api", ipWhitelistCheck);
+// IP whitelist — login route only
+app.use("/api/auth/login", ipWhitelistCheck);
 
 app.use("/api/auth", authRoutes);
 
