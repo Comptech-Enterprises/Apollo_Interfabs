@@ -114,7 +114,7 @@ export type SkuDocument = Document<Types.ObjectId, {}, ISku> & ISku & { id: stri
 const skuSchema = new Schema<ISku>(
   {
     code: { type: String, required: true, unique: true, uppercase: true, trim: true },
-    itemCode: { type: String, required: true, trim: true },
+    itemCode: { type: String, trim: true, default: "" },
     fabricName: { type: String, required: true, trim: true },
     fabricType: { type: String, required: true, trim: true },
     variant: { type: String, required: true, trim: true },
