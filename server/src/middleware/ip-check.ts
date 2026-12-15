@@ -51,6 +51,7 @@ async function isOwnerRequest(req: Request): Promise<boolean> {
 }
 
 export async function ipWhitelistCheck(req: Request, res: Response, next: NextFunction) {
+  if (req.method === "OPTIONS") { next(); return; }
   const allowedIPs = await getWhitelistedIPs();
 
   if (allowedIPs.length === 0) {
