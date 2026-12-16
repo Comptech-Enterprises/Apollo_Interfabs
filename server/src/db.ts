@@ -15,7 +15,8 @@ export async function connectDB(): Promise<typeof mongoose> {
   const isLocal = url.includes("localhost") || url.includes("127.0.0.1");
   const isSrv = url.startsWith("mongodb+srv://");
 
-  const options: mongoose.ConnectOptions = {};
+  // Fail fast instead of waiting 30s when the database cannot be reached.
+  const options: mongoose.ConnectOptions = { serverSelectionTimeoutMS: 8000 };
   if (isLocal && !isSrv) {
     options.retryWrites = false;
     options.directConnection = true;

@@ -1,3 +1,4 @@
+import "./async-errors.js";
 import express from "express";
 import cors from "cors";
 import mongoose from "mongoose";
@@ -65,7 +66,7 @@ async function ensureSuperAdmin() {
 }
 
 // Auto-connect database on cold starts (useful for serverless environments like Vercel)
-app.use(async (_req, _res, next) => {
+app.use(async (_req, res, next) => {
   try {
     if (process.env.DATABASE_URL) {
       await connectDB();
@@ -73,6 +74,8 @@ app.use(async (_req, _res, next) => {
     }
   } catch (err) {
     console.error("Database connection error in middleware:", err);
+    res.status(503).json({ ok: false, message: "Database unavailable. Please try again." });
+    return;
   }
   next();
 });
@@ -524,6 +527,10 @@ app.use((req, res) => {
 // Global Error Handler
 app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   console.error("Unhandled API error:", err);
+  if (err.name === "CastError") {
+    res.status(400).json({ ok: false, message: "Invalid ID or value." });
+    return;
+  }
   res.status(500).json({ ok: false, message: "Internal server error" });
 });
 
