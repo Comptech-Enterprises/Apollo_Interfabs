@@ -363,14 +363,16 @@ router.patch("/:id/stock", requirePermission("inventory.editSku"), async (req, r
     return;
   }
 
-  const sku = await Sku.findById(skuId);
+  const sku = await Sku.findById(skuId).select("currentStock sizeMtr").lean();
   if (!sku) { res.status(404).json({ ok: false, message: "SKU not found." }); return; }
 
   const oldStock = sku.currentStock;
   const oldSizeMtr = sku.sizeMtr;
-  sku.currentStock = Number(currentStock);
-  if (sizeMtr !== undefined) sku.sizeMtr = Number(sizeMtr);
-  await sku.save();
+  // Update only these fields. A full save() would re-validate the whole SKU and
+  // fail on unrelated missing data (e.g. older SKUs without a variant).
+  const changes: Record<string, number> = { currentStock: Number(currentStock) };
+  if (sizeMtr !== undefined) changes.sizeMtr = Number(sizeMtr);
+  await Sku.updateOne({ _id: skuId }, { $set: changes });
 
   await AuditLog.create({
     actorId: me.uid,
