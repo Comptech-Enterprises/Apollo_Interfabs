@@ -427,9 +427,9 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, Record<PermissionKey, boolea
     "po.create": false,
     "po.review": false,
 
-    "fabricTypes.view": false,
-    "fabricTypes.create": false,
-    "fabricTypes.edit": false,
+    "fabricTypes.view": true,
+    "fabricTypes.create": true,
+    "fabricTypes.edit": true,
 
     "users.view": false,
     "users.create": false,

@@ -33,6 +33,10 @@ export function NewStockInPage() {
   const [codeStatus, setCodeStatus] = useState<"idle" | "checking" | "available" | "taken">("idle");
   const [fabricTypes, setFabricTypes] = useState<any[]>([]);
   const [fabricType, setFabricType] = useState("");
+  const [fabricTypeSearch, setFabricTypeSearch] = useState("");
+  const [showFabricDropdown, setShowFabricDropdown] = useState(false);
+  const [ftHighlight, setFtHighlight] = useState(-1);
+  const fabricTypeRef = useRef<HTMLDivElement>(null);
   const [variant, setVariant] = useState("");
   const [warehouse, setWarehouse] = useState("");
   const [unitType, setUnitType] = useState("metres");
@@ -69,6 +73,9 @@ export function NewStockInPage() {
       if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) {
         setShowSuggestions(false);
       }
+      if (fabricTypeRef.current && !fabricTypeRef.current.contains(e.target as Node)) {
+        setShowFabricDropdown(false);
+      }
     }
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
@@ -83,11 +90,21 @@ export function NewStockInPage() {
     });
   }, [allSkus, skuSearch]);
 
+  const filteredFabricTypes = useMemo(() => {
+    const q = fabricTypeSearch.trim().toLowerCase();
+    if (!q) return fabricTypes;
+    return fabricTypes.filter((ft) => ft.name.toLowerCase().includes(q));
+  }, [fabricTypes, fabricTypeSearch]);
+
+  const isNewFabricType = fabricTypeSearch.trim() !== "" &&
+    !fabricTypes.some((ft) => ft.name.toLowerCase() === fabricTypeSearch.trim().toLowerCase());
+
   const prefillFromSku = (s: any) => {
     setSelectedSku(s);
     setSkuSearch(s.code);
     setItemCode(s.itemCode || s.code?.split("-")[0] || "");
     setFabricType(s.fabricType || "");
+    setFabricTypeSearch(s.fabricType || "");
     setVariant(s.variant || "");
     setWarehouse(s.warehouse || "");
     setCodeStatus("idle");
@@ -105,6 +122,7 @@ export function NewStockInPage() {
     setSkuSearch("");
     setItemCode(generateItemCode());
     setFabricType("");
+    setFabricTypeSearch("");
     setVariant("");
     setWarehouse("");
     setCodeStatus("idle");
@@ -180,8 +198,9 @@ export function NewStockInPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const errs: Record<string, string> = {};
+    const effectiveFabricType = fabricType || fabricTypeSearch.trim();
     if (!itemCode.trim()) errs.itemCode = "Enter item code";
-    if (!fabricType) errs.fabricType = "Select fabric type";
+    if (!effectiveFabricType) errs.fabricType = "Enter or select fabric type";
     if (!variant.trim()) errs.variant = "Enter variant";
     if (!warehouse) errs.warehouse = "Select warehouse";
     if (!supplierName.trim()) errs.supplierName = "Enter supplier name";
@@ -199,9 +218,16 @@ export function NewStockInPage() {
     setLoading(true);
     setErrors({});
     try {
+      let resolvedFabricType = effectiveFabricType;
+      const existsInList = fabricTypes.some((ft) => ft.name.toLowerCase() === resolvedFabricType.toLowerCase());
+      if (!existsInList && resolvedFabricType) {
+        const created = await apiFabricTypes.create(resolvedFabricType);
+        resolvedFabricType = created.fabricType.name;
+        setFabricTypes((prev) => [...prev, created.fabricType]);
+      }
       const payload: any = {
         itemCode: itemCode.trim().toUpperCase(),
-        fabricType: fabricType.trim(),
+        fabricType: resolvedFabricType,
         variant: variant.trim(),
         warehouse,
         supplierName: supplierName.trim(),
@@ -362,19 +388,82 @@ export function NewStockInPage() {
 
             {!selectedSku && (
               <Field label="Fabric type" name="fabricType" error={errors.fabricType}>
-                <select
-                  id="fabricType"
-                  value={fabricType}
-                  onChange={(e) => setFabricType(e.target.value)}
-                  className="input"
-                >
-                  <option value="">Select fabric type</option>
-                  {fabricTypes.map((ft) => (
-                    <option key={ft.id || ft._id} value={ft.name}>
-                      {ft.name}
-                    </option>
-                  ))}
-                </select>
+                <div ref={fabricTypeRef} className="relative">
+                  <input
+                    id="fabricType"
+                    type="text"
+                    value={fabricTypeSearch}
+                    onChange={(e) => {
+                      setFabricTypeSearch(e.target.value);
+                      setFabricType("");
+                      setShowFabricDropdown(true);
+                      setFtHighlight(-1);
+                    }}
+                    onFocus={() => setShowFabricDropdown(true)}
+                    onKeyDown={(e) => {
+                      if (!showFabricDropdown) return;
+                      const items = filteredFabricTypes;
+                      if (e.key === "ArrowDown") {
+                        e.preventDefault();
+                        setFtHighlight((i) => Math.min(i + 1, items.length - (isNewFabricType ? 0 : 1)));
+                      } else if (e.key === "ArrowUp") {
+                        e.preventDefault();
+                        setFtHighlight((i) => Math.max(i - 1, 0));
+                      } else if (e.key === "Enter") {
+                        e.preventDefault();
+                        if (ftHighlight >= 0 && ftHighlight < items.length) {
+                          setFabricType(items[ftHighlight].name);
+                          setFabricTypeSearch(items[ftHighlight].name);
+                          setShowFabricDropdown(false);
+                        } else if (isNewFabricType && ftHighlight === items.length) {
+                          setFabricType(fabricTypeSearch.trim());
+                          setShowFabricDropdown(false);
+                        }
+                      } else if (e.key === "Escape") {
+                        setShowFabricDropdown(false);
+                      }
+                    }}
+                    placeholder="Search or type new fabric type"
+                    autoComplete="off"
+                    className="input"
+                  />
+                  {showFabricDropdown && (filteredFabricTypes.length > 0 || isNewFabricType) && (
+                    <div className="absolute z-30 mt-1 max-h-48 w-full overflow-auto rounded-xl border border-slate-200 bg-white shadow-lg">
+                      <ul>
+                        {filteredFabricTypes.map((ft, i) => (
+                          <li
+                            key={ft.id || ft._id}
+                            onMouseDown={() => {
+                              setFabricType(ft.name);
+                              setFabricTypeSearch(ft.name);
+                              setShowFabricDropdown(false);
+                            }}
+                            onMouseEnter={() => setFtHighlight(i)}
+                            className={`cursor-pointer px-4 py-2 text-sm ${
+                              i === ftHighlight ? "bg-red-50" : "hover:bg-slate-50"
+                            } ${i > 0 ? "border-t border-slate-100" : ""}`}
+                          >
+                            {ft.name}
+                          </li>
+                        ))}
+                        {isNewFabricType && (
+                          <li
+                            onMouseDown={() => {
+                              setFabricType(fabricTypeSearch.trim());
+                              setShowFabricDropdown(false);
+                            }}
+                            onMouseEnter={() => setFtHighlight(filteredFabricTypes.length)}
+                            className={`cursor-pointer px-4 py-2 text-sm border-t border-slate-100 ${
+                              ftHighlight === filteredFabricTypes.length ? "bg-red-50" : "hover:bg-slate-50"
+                            }`}
+                          >
+                            <span className="text-red-600 font-medium">+ Add &ldquo;{fabricTypeSearch.trim()}&rdquo;</span>
+                          </li>
+                        )}
+                      </ul>
+                    </div>
+                  )}
+                </div>
               </Field>
             )}
 
