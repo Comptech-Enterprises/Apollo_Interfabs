@@ -29,6 +29,7 @@ type Sku = {
   lowStockThreshold: number;
   active: boolean;
   uom?: string;
+  sizeMtr?: number;
 };
 
 type Facets = { types: string[]; variants: string[]; colours: string[]; patterns: string[] };
@@ -37,9 +38,9 @@ type StockTab = "all" | "in" | "low" | "out";
 type ViewMode = "table" | "grid";
 
 function DashboardStockCell({
-  skuId, currentStock, uom, canEdit, onSaved,
+  skuId, currentStock, uom, sizeMtr, canEdit, onSaved,
 }: {
-  skuId: string; currentStock: number; uom?: string; canEdit: boolean;
+  skuId: string; currentStock: number; uom?: string; sizeMtr?: number; canEdit: boolean;
   onSaved: (newVal: number) => void;
 }) {
   const [editing, setEditing] = useState(false);
@@ -67,7 +68,7 @@ function DashboardStockCell({
       <div>
         <p className="text-xs text-slate-500">In Stock</p>
         <p className="text-base font-bold text-slate-900 flex items-center gap-1.5">
-          {formatStock(currentStock, uom)}
+          {formatStock(currentStock, uom, sizeMtr)}
           {canEdit && (
             <button
               onClick={() => { setValue(String(currentStock)); setEditing(true); }}
@@ -535,7 +536,7 @@ export function DashboardPage() {
                           </div>
                           <div className="flex items-center gap-3 text-xs">
                             <span className={`rounded-full px-2 py-0.5 font-bold ${sc.badge}`}>
-                              {formatStock(s.currentStock, s.uom)}
+                              {formatStock(s.currentStock, s.uom, s.sizeMtr)}
                             </span>
                             {canSeePrice && s.sellingPricePerMetre !== undefined && (
                               hasPrice ? (
@@ -705,6 +706,7 @@ export function DashboardPage() {
               skuId={selected.id}
               currentStock={selected.currentStock}
               uom={selected.uom}
+              sizeMtr={selected.sizeMtr}
               canEdit={canEditSku}
               onSaved={(newVal) => {
                 setSelected({ ...selected, currentStock: newVal });
@@ -979,7 +981,7 @@ export function DashboardPage() {
                                 {qty <= 0 && <OutBadge />}
                                 {low && <LowStockBadge />}
                                 <span className={`inline-flex rounded-full px-2.5 py-0.5 font-mono text-xs font-bold tabular-nums ${sc.badge}`}>
-                                  {formatStock(qty, s.uom)}
+                                  {formatStock(qty, s.uom, s.sizeMtr)}
                                 </span>
                               </div>
                             </td>
@@ -1070,7 +1072,7 @@ export function DashboardPage() {
                             {s.code}
                           </span>
                           <span className={`shrink-0 rounded-full px-2.5 py-0.5 font-mono text-xs font-bold tabular-nums ${sc.badge}`}>
-                            {formatStock(qty, s.uom)}
+                            {formatStock(qty, s.uom, s.sizeMtr)}
                           </span>
                         </div>
 

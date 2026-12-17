@@ -14,12 +14,14 @@ function InlineStockEdit({
   skuId,
   currentStock,
   uom,
+  sizeMtr,
   canEdit,
   onSaved,
 }: {
   skuId: string;
   currentStock: number;
   uom?: string;
+  sizeMtr?: number;
   canEdit: boolean;
   onSaved: () => void;
 }) {
@@ -48,7 +50,7 @@ function InlineStockEdit({
       <div>
         <dt className="text-slate-500">In stock</dt>
         <dd className="text-lg font-bold text-slate-900 flex items-center gap-2">
-          {formatStock(currentStock, uom)}
+          {formatStock(currentStock, uom, sizeMtr)}
           {canEdit && (
             <button
               onClick={() => { setValue(String(currentStock)); setEditing(true); }}
@@ -175,6 +177,7 @@ export function SkuDetailPage() {
             skuId={sku.id}
             currentStock={sku.currentStock}
             uom={sku.uom}
+            sizeMtr={sku.sizeMtr}
             canEdit={canEditSku}
             onSaved={loadData}
           />
@@ -193,7 +196,7 @@ export function SkuDetailPage() {
           <div>
             <dt className="text-slate-500">Low stock at</dt>
             <dd className="text-lg font-bold text-slate-900">
-              {Number(sku.lowStockThreshold) > 0 ? formatStock(sku.lowStockThreshold, sku.uom) : "Off"}
+              {Number(sku.lowStockThreshold) > 0 ? formatStock(sku.lowStockThreshold, sku.uom, sku.sizeMtr) : "Off"}
             </dd>
           </div>
           {sku.otherIdentifiers && (

@@ -11,11 +11,13 @@ const UNIT_LABELS: Record<string, string> = {
   pairs: "pairs",
 };
 
-export function formatStock(v: unknown, uom?: string): string {
+export function formatStock(v: unknown, uom?: string, sizeMtr?: number): string {
   const n = Number(v);
   const key = (uom ?? "metres").toLowerCase();
   const label = UNIT_LABELS[key] ?? uom ?? "m";
-  return `${n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${label}`;
+  const displayVal = (key === "rolls" || key === "roll") && sizeMtr && sizeMtr > 0 ? n / sizeMtr : n;
+  const fractions = Number.isInteger(displayVal) ? 0 : 2;
+  return `${displayVal.toLocaleString("en-IN", { minimumFractionDigits: fractions, maximumFractionDigits: 2 })} ${label}`;
 }
 
 export function formatPrice(v: unknown): string {

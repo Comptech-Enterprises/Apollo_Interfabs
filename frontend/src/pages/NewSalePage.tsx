@@ -251,7 +251,7 @@ export function NewSalePage() {
                                   </div>
                                   <div className="flex items-center gap-3 text-xs">
                                     <span className={`rounded-full px-2 py-0.5 font-bold ${sc.badge}`}>
-                                      {formatStock(s.currentStock, s.uom)}
+                                      {formatStock(s.currentStock, s.uom, s.sizeMtr)}
                                     </span>
                                     {canSeePrice && s.sellingPricePerMetre !== undefined && (
                                       <span className="font-semibold text-slate-700">
@@ -285,7 +285,7 @@ export function NewSalePage() {
                   id="avail"
                   readOnly
                   tabIndex={-1}
-                  value={sku ? formatStock(sku.currentStock, sku.uom) : "-"}
+                  value={sku ? formatStock(sku.currentStock, sku.uom, sku.sizeMtr) : "-"}
                   className="input bg-slate-100"
                 />
               </Field>
@@ -294,7 +294,7 @@ export function NewSalePage() {
             <Field
               label="Metres sold"
               name="quantityMetres"
-              error={errors.quantityMetres ?? (tooMuch ? `Only ${formatStock(sku!.currentStock, sku!.uom)} available in stock` : undefined)}
+              error={errors.quantityMetres ?? (tooMuch ? `Only ${formatStock(sku!.currentStock, sku!.uom, sku!.sizeMtr)} available in stock` : undefined)}
             >
               <input
                 id="quantityMetres"

@@ -248,7 +248,7 @@ export function CurrentStockPage() {
                           draftInput("total", "Total metres")
                         ) : (
                           <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-bold ${sc.badge}`}>
-                            {formatStock(s.currentStock, s.uom)}
+                            {formatStock(s.currentStock, s.uom, s.sizeMtr)}
                           </span>
                         )}
                       </td>
@@ -274,7 +274,7 @@ export function CurrentStockPage() {
                       )}
                     </div>
                     <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold ${sc.badge}`}>
-                      {formatStock(s.currentStock, s.uom)}
+                      {formatStock(s.currentStock, s.uom, s.sizeMtr)}
                     </span>
                   </div>
                   <p className="mt-1 text-xs text-slate-600">

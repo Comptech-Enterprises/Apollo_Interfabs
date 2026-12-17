@@ -162,7 +162,7 @@ export function SkusPage() {
                     </>
                   )}
                   <dt className="text-slate-500">In stock</dt>
-                  <dd className="text-right font-semibold">{formatStock(s.currentStock, s.uom)}</dd>
+                  <dd className="text-right font-semibold">{formatStock(s.currentStock, s.uom, s.sizeMtr)}</dd>
                 </dl>
                 {(canViewDetails || canEditSku) && (
                   <div className="mt-3 flex gap-2">
