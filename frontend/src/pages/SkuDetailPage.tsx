@@ -51,6 +51,9 @@ function InlineStockEdit({
         <dt className="text-slate-500">In stock</dt>
         <dd className="text-lg font-bold text-slate-900 flex items-center gap-2">
           {formatStock(currentStock, uom, sizeMtr)}
+          {uom && uom.toLowerCase() !== "metres" && sizeMtr && sizeMtr > 0 && (
+            <span className="text-sm font-normal text-slate-500">({formatMetres(currentStock)})</span>
+          )}
           {canEdit && (
             <button
               onClick={() => { setValue(String(currentStock)); setEditing(true); }}

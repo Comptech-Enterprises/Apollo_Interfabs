@@ -69,6 +69,9 @@ function DashboardStockCell({
         <p className="text-xs text-slate-500">In Stock</p>
         <p className="text-base font-bold text-slate-900 flex items-center gap-1.5">
           {formatStock(currentStock, uom, sizeMtr)}
+          {uom && uom.toLowerCase() !== "metres" && sizeMtr && sizeMtr > 0 && (
+            <span className="text-xs font-normal text-slate-500">({formatMetres(currentStock)})</span>
+          )}
           {canEdit && (
             <button
               onClick={() => { setValue(String(currentStock)); setEditing(true); }}
