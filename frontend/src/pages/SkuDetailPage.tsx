@@ -193,7 +193,7 @@ export function SkuDetailPage() {
           <div>
             <dt className="text-slate-500">Low stock at</dt>
             <dd className="text-lg font-bold text-slate-900">
-              {Number(sku.lowStockThreshold) > 0 ? formatMetres(sku.lowStockThreshold) : "Off"}
+              {Number(sku.lowStockThreshold) > 0 ? formatStock(sku.lowStockThreshold, sku.uom) : "Off"}
             </dd>
           </div>
           {sku.otherIdentifiers && (

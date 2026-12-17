@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { apiSkus, apiStock } from "@/lib/api";
-import { formatMetres, formatPrice, stockColor } from "@/lib/format";
+import { formatPrice, formatStock, stockColor } from "@/lib/format";
 import { todayIST } from "@/lib/validation";
 import { AccessDenied, Field, PageHeader, SubmitButton } from "@/components/ui";
 import { CardSkeleton } from "@/components/TableSkeleton";
@@ -251,7 +251,7 @@ export function NewSalePage() {
                                   </div>
                                   <div className="flex items-center gap-3 text-xs">
                                     <span className={`rounded-full px-2 py-0.5 font-bold ${sc.badge}`}>
-                                      {formatMetres(s.currentStock)}
+                                      {formatStock(s.currentStock, s.uom)}
                                     </span>
                                     {canSeePrice && s.sellingPricePerMetre !== undefined && (
                                       <span className="font-semibold text-slate-700">
@@ -285,7 +285,7 @@ export function NewSalePage() {
                   id="avail"
                   readOnly
                   tabIndex={-1}
-                  value={sku ? formatMetres(sku.currentStock) : "-"}
+                  value={sku ? formatStock(sku.currentStock, sku.uom) : "-"}
                   className="input bg-slate-100"
                 />
               </Field>
@@ -294,7 +294,7 @@ export function NewSalePage() {
             <Field
               label="Metres sold"
               name="quantityMetres"
-              error={errors.quantityMetres ?? (tooMuch ? `Only ${formatMetres(sku!.currentStock)} available in stock` : undefined)}
+              error={errors.quantityMetres ?? (tooMuch ? `Only ${formatStock(sku!.currentStock, sku!.uom)} available in stock` : undefined)}
             >
               <input
                 id="quantityMetres"

@@ -5,6 +5,7 @@ export function formatMetres(v: unknown): string {
 
 const UNIT_LABELS: Record<string, string> = {
   metres: "m",
+  roll: "rolls",
   rolls: "rolls",
   boxes: "boxes",
   pairs: "pairs",
@@ -12,7 +13,8 @@ const UNIT_LABELS: Record<string, string> = {
 
 export function formatStock(v: unknown, uom?: string): string {
   const n = Number(v);
-  const label = UNIT_LABELS[uom ?? "metres"] ?? uom ?? "m";
+  const key = (uom ?? "metres").toLowerCase();
+  const label = UNIT_LABELS[key] ?? uom ?? "m";
   return `${n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${label}`;
 }
 

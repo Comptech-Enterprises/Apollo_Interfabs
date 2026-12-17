@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { apiSkus } from "@/lib/api";
-import { formatMetres, formatPrice, isLowStock } from "@/lib/format";
+import { formatPrice, formatStock, isLowStock } from "@/lib/format";
 import { AccessDenied, EmptyState, PageHeader } from "@/components/ui";
 import { ActiveBadge, LowStockBadge } from "@/components/bits";
 import { CardSkeleton } from "@/components/TableSkeleton";
@@ -162,7 +162,7 @@ export function SkusPage() {
                     </>
                   )}
                   <dt className="text-slate-500">In stock</dt>
-                  <dd className="text-right font-semibold">{formatMetres(s.currentStock)}</dd>
+                  <dd className="text-right font-semibold">{formatStock(s.currentStock, s.uom)}</dd>
                 </dl>
                 {(canViewDetails || canEditSku) && (
                   <div className="mt-3 flex gap-2">

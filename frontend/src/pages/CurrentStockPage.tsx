@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { apiSkus } from "@/lib/api";
-import { formatMetres, stockColor } from "@/lib/format";
+import { formatMetres, formatStock, stockColor } from "@/lib/format";
 import { AccessDenied, PageHeader } from "@/components/ui";
 import { TableSkeleton } from "@/components/TableSkeleton";
 
@@ -248,7 +248,7 @@ export function CurrentStockPage() {
                           draftInput("total", "Total metres")
                         ) : (
                           <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-bold ${sc.badge}`}>
-                            {formatMetres(s.currentStock)}
+                            {formatStock(s.currentStock, s.uom)}
                           </span>
                         )}
                       </td>
@@ -274,7 +274,7 @@ export function CurrentStockPage() {
                       )}
                     </div>
                     <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold ${sc.badge}`}>
-                      {formatMetres(s.currentStock)}
+                      {formatStock(s.currentStock, s.uom)}
                     </span>
                   </div>
                   <p className="mt-1 text-xs text-slate-600">
