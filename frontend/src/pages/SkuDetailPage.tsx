@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { apiSkus } from "@/lib/api";
-import { formatDate, formatDateTime, formatMetres, formatPrice, isLowStock } from "@/lib/format";
+import { formatDate, formatDateTime, formatMetres, formatPrice, formatStock, isLowStock } from "@/lib/format";
 import { AccessDenied, PageHeader } from "@/components/ui";
 import { ActiveBadge, LowStockBadge, VoidedBadge } from "@/components/bits";
 import { SkuActiveToggle } from "@/components/SkuActiveToggle";
@@ -13,11 +13,13 @@ import { VoidButton } from "@/components/VoidButton";
 function InlineStockEdit({
   skuId,
   currentStock,
+  uom,
   canEdit,
   onSaved,
 }: {
   skuId: string;
   currentStock: number;
+  uom?: string;
   canEdit: boolean;
   onSaved: () => void;
 }) {
@@ -46,7 +48,7 @@ function InlineStockEdit({
       <div>
         <dt className="text-slate-500">In stock</dt>
         <dd className="text-lg font-bold text-slate-900 flex items-center gap-2">
-          {formatMetres(currentStock)}
+          {formatStock(currentStock, uom)}
           {canEdit && (
             <button
               onClick={() => { setValue(String(currentStock)); setEditing(true); }}
@@ -172,6 +174,7 @@ export function SkuDetailPage() {
           <InlineStockEdit
             skuId={sku.id}
             currentStock={sku.currentStock}
+            uom={sku.uom}
             canEdit={canEditSku}
             onSaved={loadData}
           />
@@ -218,7 +221,7 @@ export function SkuDetailPage() {
                 >
                   <div className="min-w-0 text-sm">
                     <p className="font-semibold text-slate-900">
-                      {formatDate(p.purchaseDate)} - {formatMetres(p.quantityMetres)} {p.voidedAt && <VoidedBadge />}
+                      {formatDate(p.purchaseDate)} - {formatStock(p.quantity ?? p.quantityMetres, p.unitType)} {p.voidedAt && <VoidedBadge />}
                     </p>
                     <p className="break-words text-slate-600">
                       Supplier: {p.supplierName}
@@ -236,7 +239,7 @@ export function SkuDetailPage() {
                     <VoidButton
                       id={p.id}
                       kind="stockin"
-                      label={`${formatDate(p.purchaseDate)}, ${formatMetres(p.quantityMetres)} from ${p.supplierName}`}
+                      label={`${formatDate(p.purchaseDate)}, ${formatStock(p.quantity ?? p.quantityMetres, p.unitType)} from ${p.supplierName}`}
                       onSuccess={loadData}
                     />
                   )}

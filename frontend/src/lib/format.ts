@@ -3,6 +3,19 @@ export function formatMetres(v: unknown): string {
   return `${n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m`;
 }
 
+const UNIT_LABELS: Record<string, string> = {
+  metres: "m",
+  rolls: "rolls",
+  boxes: "boxes",
+  pairs: "pairs",
+};
+
+export function formatStock(v: unknown, uom?: string): string {
+  const n = Number(v);
+  const label = UNIT_LABELS[uom ?? "metres"] ?? uom ?? "m";
+  return `${n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${label}`;
+}
+
 export function formatPrice(v: unknown): string {
   const n = Number(v);
   return `₹${n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
