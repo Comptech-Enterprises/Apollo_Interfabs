@@ -70,7 +70,7 @@ router.get(
     const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 30));
 
     const projection =
-      "_id code itemCode fabricName fabricType variant pattern otherIdentifiers warehouse sizeMtr currentStock lowStockThreshold active sellingPricePerMetre";
+      "_id code itemCode fabricName fabricType variant pattern otherIdentifiers warehouse sizeMtr uom currentStock lowStockThreshold active sellingPricePerMetre";
 
     if (hasPage) {
       const [skus, total] = await Promise.all([

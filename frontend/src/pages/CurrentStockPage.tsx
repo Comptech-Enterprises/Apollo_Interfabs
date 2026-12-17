@@ -216,6 +216,8 @@ export function CurrentStockPage() {
                   <th className="th">Warehouse</th>
                   <th className="th text-right">Metres per Roll</th>
                   <th className="th text-right">Rolls</th>
+                  <th className="th text-right">Boxes</th>
+                  <th className="th text-right">Pairs</th>
                   <th className="th text-right">Total Metres</th>
                   {canEdit && <th className="th text-right">Action</th>}
                 </tr>
@@ -239,6 +241,8 @@ export function CurrentStockPage() {
                       <td className="td">{s.warehouse}</td>
                       <td className="td text-right">{editing ? draftInput("perRoll", "Metres per roll") : shown.perRoll}</td>
                       <td className="td text-right">{editing ? draftInput("rolls", "Rolls") : shown.rolls}</td>
+                      <td className="td text-right">{s.uom === "boxes" ? s.currentStock : "—"}</td>
+                      <td className="td text-right">{s.uom === "pairs" ? s.currentStock : "—"}</td>
                       <td className="td text-right">
                         {editing ? (
                           draftInput("total", "Total metres")
@@ -290,6 +294,8 @@ export function CurrentStockPage() {
                     <div className="mt-2 flex items-center justify-between gap-2 text-xs text-slate-600">
                       <span>
                         Per roll: {display(s).perRoll} · Rolls: {display(s).rolls}
+                        {s.uom === "boxes" ? ` · Boxes: ${s.currentStock}` : ""}
+                        {s.uom === "pairs" ? ` · Pairs: ${s.currentStock}` : ""}
                       </span>
                       {canEdit && editButtons(s)}
                     </div>
