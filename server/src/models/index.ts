@@ -99,6 +99,7 @@ export interface ISku {
   sizeInch?: number | null;
   sizeMtr?: number | null;
   uom?: string | null;
+  netWeight?: number | null;
   warehouse: string;
   sellingPricePerMetre: number;
   lowStockThreshold: number;
@@ -123,6 +124,7 @@ const skuSchema = new Schema<ISku>(
     sizeInch: { type: Number, default: null },
     sizeMtr: { type: Number, default: null },
     uom: { type: String, default: null, trim: true },
+    netWeight: { type: Number, default: null },
     warehouse: { type: String, default: "Warehouse 1", trim: true },
     sellingPricePerMetre: { type: Number, required: true },
     lowStockThreshold: { type: Number, default: 0 },
@@ -168,6 +170,7 @@ export interface IStockIn {
   supplierName: string;
   unitType: string;
   quantity: number;
+  metresPerRoll?: number | null;
   purchaseDate: Date;
   costPricePerMetre: number;
   qualityStatus: QualityStatus;
@@ -189,6 +192,7 @@ const stockInSchema = new Schema<IStockIn>(
     supplierName: { type: String, required: true, trim: true },
     unitType: { type: String, enum: ["metres", "rolls", "boxes", "pairs"], default: "metres" },
     quantity: { type: Number, required: true },
+    metresPerRoll: { type: Number, default: null },
     purchaseDate: { type: Date, required: true },
     costPricePerMetre: { type: Number, required: true },
     qualityStatus: {

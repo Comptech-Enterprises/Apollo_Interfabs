@@ -52,9 +52,14 @@ export const stockInSchema = z.object({
   warehouse: z.enum(WAREHOUSES, { errorMap: () => ({ message: "Select a warehouse" }) }),
   supplierName: text("Supplier name"),
   unitType: z.enum(["metres", "rolls", "boxes", "pairs"], { errorMap: () => ({ message: "Select a unit type" }) }),
-  quantity: money("Quantity"),
+  quantity: nonNegative("Quantity"),
+  metresPerRoll: money("Metres per roll").optional(),
+  netWeight: nonNegative("Net weight").optional(),
   costPricePerMetre: money("Cost price"),
   purchaseDate: dateString,
+}).refine((d) => d.unitType !== "rolls" || d.metresPerRoll !== undefined, {
+  message: "Enter metres per roll",
+  path: ["metresPerRoll"],
 });
 
 export const updateQualitySchema = z.object({

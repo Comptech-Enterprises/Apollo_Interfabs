@@ -19,14 +19,33 @@ function formatMetres(v: unknown): string {
   return `${Number(v).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m`;
 }
 
+function buildSkuCode(itemCode: string, variant: string, quantity: number): string {
+  const variantCode = variant.toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+  const itemDashed = itemCode.toUpperCase().replace(/[^A-Z0-9]+/g, "-");
+  const variantInItem = variantCode !== "" && new RegExp(`(^|-)${escapeRegex(variantCode)}(-|$)`).test(itemDashed);
+  return [itemCode, variantInItem ? null : variantCode, String(quantity)].filter((x) => x !== null).join("-");
+}
+
+function findSkuByItemAndVariant(itemCode: string, variant: string) {
+  return Sku.findOne({
+    itemCode: { $regex: new RegExp(`^${escapeRegex(itemCode)}$`, "i") },
+    variant: { $regex: new RegExp(`^${escapeRegex(variant)}$`, "i") },
+  });
+}
+
 router.get("/check-item-code", requirePermission("purchases.create"), async (req, res) => {
   const code = String(req.query.code ?? "").trim();
+  const variant = String(req.query.variant ?? "").trim();
   if (!code) {
     res.json({ available: false, message: "Code is empty." });
     return;
   }
-  const exists = await Sku.findOne({ itemCode: { $regex: new RegExp(`^${escapeRegex(code)}$`, "i") } });
-  res.json({ available: !exists, message: exists ? "Item code already in use." : "Available." });
+  if (!variant) {
+    res.json({ available: true, message: "Enter a variant to check." });
+    return;
+  }
+  const exists = await findSkuByItemAndVariant(code, variant);
+  res.json({ available: !exists, message: exists ? "This item code with this variant already exists." : "Available." });
 });
 
 router.post("/stock-in", requirePermission("purchases.create"), async (req, res) => {
@@ -37,6 +56,8 @@ router.post("/stock-in", requirePermission("purchases.create"), async (req, res)
     return;
   }
   const d = p.data;
+  const metresPerRoll = d.unitType === "rolls" ? d.metresPerRoll ?? null : null;
+  const stockDelta = metresPerRoll ? d.quantity * metresPerRoll : d.quantity;
 
   try {
     const result = await withTransaction(async (session) => {
@@ -54,6 +75,7 @@ router.post("/stock-in", requirePermission("purchases.create"), async (req, res)
               supplierName: d.supplierName.trim(),
               unitType: d.unitType,
               quantity: d.quantity,
+              metresPerRoll,
               purchaseDate: toDateOnly(d.purchaseDate),
               costPricePerMetre: d.costPricePerMetre,
               qualityStatus: "PENDING",
@@ -65,21 +87,19 @@ router.post("/stock-in", requirePermission("purchases.create"), async (req, res)
 
         const updated = await Sku.findByIdAndUpdate(
           sku._id,
-          { $inc: { currentStock: d.quantity } },
+          { $inc: { currentStock: stockDelta } },
           { returnDocument: "after", session: session || null }
         );
 
         return { sku: updated!, isNew: false };
       }
 
-      const existingCode = await Sku.findOne({ itemCode: { $regex: new RegExp(`^${escapeRegex(itemCodeNorm)}$`, "i") } }).session(session || null);
+      const existingCode = await findSkuByItemAndVariant(itemCodeNorm, variantNorm).session(session || null);
       if (existingCode) {
-        throw new Error(`Item code "${itemCodeNorm}" is already in use.`);
+        throw new Error(`Item code "${itemCodeNorm}" with variant "${variantNorm}" already exists.`);
       }
 
-      const qtyStr = String(d.quantity);
-      const variantCode = variantNorm.toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/(^-|-$)/g, "");
-      const skuCode = `${itemCodeNorm}-${variantCode}-${qtyStr}`;
+      const skuCode = buildSkuCode(itemCodeNorm, variantNorm, d.quantity);
 
       await FabricType.updateOne(
         { name: { $regex: new RegExp(`^${escapeRegex(d.fabricType.trim())}$`, "i") } },
@@ -96,7 +116,8 @@ router.post("/stock-in", requirePermission("purchases.create"), async (req, res)
             fabricType: d.fabricType.trim(),
             variant: variantNorm,
             uom: d.unitType,
-            sizeMtr: d.quantity,
+            sizeMtr: metresPerRoll,
+            netWeight: d.netWeight ?? null,
             warehouse: d.warehouse,
             sellingPricePerMetre: 0,
             lowStockThreshold: 0,
@@ -116,6 +137,7 @@ router.post("/stock-in", requirePermission("purchases.create"), async (req, res)
             supplierName: d.supplierName.trim(),
             unitType: d.unitType,
             quantity: d.quantity,
+            metresPerRoll,
             purchaseDate: toDateOnly(d.purchaseDate),
             costPricePerMetre: d.costPricePerMetre,
             qualityStatus: "PENDING",
@@ -127,7 +149,7 @@ router.post("/stock-in", requirePermission("purchases.create"), async (req, res)
 
       const updated = await Sku.findByIdAndUpdate(
         sku._id,
-        { $inc: { currentStock: d.quantity } },
+        { $inc: { currentStock: stockDelta } },
         { returnDocument: "after", session: session || null }
       );
 
@@ -335,9 +357,10 @@ router.post("/void-stockin", requirePermission("purchases.void"), async (req, re
       if (!si) throw new Error("Purchase entry not found.");
       if (si.voidedAt) throw new Error("This entry has already been voided.");
 
+      const removeStock = si.metresPerRoll ? si.quantity * si.metresPerRoll : si.quantity;
       const upd = await Sku.findOneAndUpdate(
-        { _id: si.skuId, currentStock: { $gte: si.quantity } },
-        { $inc: { currentStock: -si.quantity } },
+        { _id: si.skuId, currentStock: { $gte: removeStock } },
+        { $inc: { currentStock: -removeStock } },
         { returnDocument: "after", session: session || null }
       );
       if (!upd) throw new Error("Cannot void: part of this stock has already been sold.");

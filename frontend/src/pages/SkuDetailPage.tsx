@@ -202,6 +202,12 @@ export function SkuDetailPage() {
               {Number(sku.lowStockThreshold) > 0 ? formatStock(sku.lowStockThreshold, sku.uom, sku.sizeMtr) : "Off"}
             </dd>
           </div>
+          {Number(sku.netWeight) > 0 && (
+            <div>
+              <dt className="text-slate-500">Net weight</dt>
+              <dd className="text-lg font-bold text-slate-900">{Number(sku.netWeight).toLocaleString("en-IN")} kg</dd>
+            </div>
+          )}
           {sku.otherIdentifiers && (
             <div className="min-w-0">
               <dt className="text-slate-500">Other identifiers</dt>

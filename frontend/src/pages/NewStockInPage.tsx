@@ -31,6 +31,8 @@ export function NewStockInPage() {
   const [warehouse, setWarehouse] = useState("");
   const [unitType, setUnitType] = useState("metres");
   const [quantity, setQuantity] = useState("");
+  const [metresPerRoll, setMetresPerRoll] = useState("");
+  const [netWeight, setNetWeight] = useState("");
   const [supplierName, setSupplierName] = useState("");
   const [costPricePerMetre, setCostPricePerMetre] = useState("");
   const [purchaseDate, setPurchaseDate] = useState(todayIST());
@@ -64,11 +66,11 @@ export function NewStockInPage() {
   const isNewFabricType = fabricTypeSearch.trim() !== "" &&
     !fabricTypes.some((ft) => ft.name.toLowerCase() === fabricTypeSearch.trim().toLowerCase());
 
-  const checkCode = async (code: string) => {
+  const checkCode = async (code: string, v: string = variant) => {
     if (!code.trim() || !canCreatePurchase) return;
     setCodeStatus("checking");
     try {
-      const res = await apiCheckItemCode(code.trim());
+      const res = await apiCheckItemCode(code.trim(), v.trim());
       setCodeStatus(res.available ? "available" : "taken");
     } catch {
       setCodeStatus("idle");
@@ -89,11 +91,11 @@ export function NewStockInPage() {
     setItemCode(code);
     setCodeStatus("checking");
     try {
-      let res = await apiCheckItemCode(code);
+      let res = await apiCheckItemCode(code, variant.trim());
       let attempts = 0;
       while (!res.available && attempts < 5) {
         code = generateItemCode();
-        res = await apiCheckItemCode(code);
+        res = await apiCheckItemCode(code, variant.trim());
         attempts++;
       }
       setItemCode(code);
@@ -103,9 +105,13 @@ export function NewStockInPage() {
     }
   };
 
+  const variantCode = variant.toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+  const variantInItemCode =
+    variantCode !== "" &&
+    new RegExp(`(^|-)${variantCode}(-|$)`).test(itemCode.toUpperCase().replace(/[^A-Z0-9]+/g, "-"));
   const skuCodePreview =
     itemCode && variant
-      ? `${itemCode.toUpperCase()}-${variant.toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/(^-|-$)/g, "")}-${quantity || "0"}`
+      ? [itemCode.toUpperCase(), variantInItemCode ? null : variantCode, quantity || "0"].filter((x) => x !== null).join("-")
       : "";
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -118,7 +124,12 @@ export function NewStockInPage() {
     if (!warehouse) errs.warehouse = "Select warehouse";
     if (!supplierName.trim()) errs.supplierName = "Enter supplier name";
     const qty = Number(quantity);
-    if (!qty || qty <= 0) errs.quantity = "Enter valid quantity";
+    if (quantity.trim() === "" || !Number.isFinite(qty) || qty < 0) errs.quantity = "Enter valid quantity (0 or more)";
+    const mpr = Number(metresPerRoll);
+    if (unitType === "rolls" && (metresPerRoll.trim() === "" || !Number.isFinite(mpr) || mpr <= 0)) {
+      errs.metresPerRoll = "Enter metres per roll";
+    }
+    if (netWeight.trim() !== "" && (!Number.isFinite(Number(netWeight)) || Number(netWeight) < 0)) errs.netWeight = "Enter valid weight";
     const cost = Number(costPricePerMetre);
     if (!cost || cost <= 0) errs.costPricePerMetre = "Enter valid cost price";
     if (codeStatus === "taken") errs.itemCode = "Item code already in use. Regenerate.";
@@ -149,6 +160,8 @@ export function NewStockInPage() {
         costPricePerMetre: cost,
         purchaseDate,
       };
+      if (unitType === "rolls") payload.metresPerRoll = mpr;
+      if (netWeight.trim() !== "") payload.netWeight = Number(netWeight);
       const res = await apiStock.recordStockIn(payload);
       toast.success(res.message);
       navigate(can("modules.purchases") && can("purchases.view") ? "/purchases" : defaultRoute);
@@ -289,7 +302,11 @@ export function NewStockInPage() {
               <input
                 id="variant"
                 value={variant}
-                onChange={(e) => setVariant(e.target.value)}
+                onChange={(e) => {
+                  setVariant(e.target.value);
+                  if (codeStatus === "taken") setCodeStatus("idle");
+                }}
+                onBlur={() => checkCode(itemCode, variant)}
                 maxLength={50}
                 autoComplete="off"
                 placeholder="e.g. White, Black, Red"
@@ -359,13 +376,54 @@ export function NewStockInPage() {
                 id="quantity"
                 type="number"
                 step="0.01"
-                min="0.01"
+                min="0"
                 max="99999999"
                 inputMode="decimal"
                 value={quantity}
                 onChange={(e) => setQuantity(e.target.value)}
                 placeholder="e.g. 500"
                 required
+                className="input"
+              />
+            </Field>
+
+            {unitType === "rolls" && (
+              <Field
+                label="Metres per roll"
+                name="metresPerRoll"
+                error={errors.metresPerRoll}
+                hint={
+                  Number(quantity) > 0 && Number(metresPerRoll) > 0
+                    ? `Total: ${Number(quantity)} × ${Number(metresPerRoll)} = ${(Number(quantity) * Number(metresPerRoll)).toLocaleString("en-IN")} m`
+                    : undefined
+                }
+              >
+                <input
+                  id="metresPerRoll"
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  max="99999999"
+                  inputMode="decimal"
+                  value={metresPerRoll}
+                  onChange={(e) => setMetresPerRoll(e.target.value)}
+                  placeholder="e.g. 95"
+                  className="input"
+                />
+              </Field>
+            )}
+
+            <Field label="Net weight (kg, optional)" name="netWeight" error={errors.netWeight}>
+              <input
+                id="netWeight"
+                type="number"
+                step="0.01"
+                min="0"
+                max="99999999"
+                inputMode="decimal"
+                value={netWeight}
+                onChange={(e) => setNetWeight(e.target.value)}
+                placeholder="e.g. 12.5"
                 className="input"
               />
             </Field>

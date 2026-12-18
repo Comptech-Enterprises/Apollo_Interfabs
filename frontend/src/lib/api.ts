@@ -218,8 +218,10 @@ export const apiFabricTypes = {
 };
 
 // Item Code Check
-export const apiCheckItemCode = (code: string) =>
-  apiFetch<{ available: boolean; message: string }>(`/stock/check-item-code?code=${encodeURIComponent(code)}`);
+export const apiCheckItemCode = (code: string, variant = "") =>
+  apiFetch<{ available: boolean; message: string }>(
+    `/stock/check-item-code?code=${encodeURIComponent(code)}&variant=${encodeURIComponent(variant)}`
+  );
 
 // Notifications
 export const apiNotifications = {
