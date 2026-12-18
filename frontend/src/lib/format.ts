@@ -9,13 +9,18 @@ const UNIT_LABELS: Record<string, string> = {
   rolls: "rolls",
   boxes: "boxes",
   pairs: "pairs",
+  pieces: "pcs",
+  bandles: "bandles",
+  boras: "boras",
 };
+
+const METRE_PACK_UNITS = new Set(["roll", "rolls", "boxes", "bandles", "boras"]);
 
 export function formatStock(v: unknown, uom?: string, sizeMtr?: number): string {
   const n = Number(v);
   const key = (uom ?? "metres").toLowerCase();
   const label = UNIT_LABELS[key] ?? uom ?? "m";
-  const displayVal = (key === "rolls" || key === "roll") && sizeMtr && sizeMtr > 0 ? n / sizeMtr : n;
+  const displayVal = METRE_PACK_UNITS.has(key) && sizeMtr && sizeMtr > 0 ? n / sizeMtr : n;
   const fractions = Number.isInteger(displayVal) ? 0 : 2;
   return `${displayVal.toLocaleString("en-IN", { minimumFractionDigits: fractions, maximumFractionDigits: 2 })} ${label}`;
 }

@@ -45,7 +45,7 @@ export async function apiFetch<T = any>(
   if (res.status === 401 && authToken) {
     setStoredToken(null);
     setStoredUser(null);
-    alert("You are logged out. Please log in again.");
+    sessionStorage.setItem("apollo_logged_out", "1");
     window.location.href = "/";
     throw new Error("Session expired");
   }
@@ -131,6 +131,50 @@ export const apiSkus = {
       method: "PATCH",
       body: JSON.stringify({ currentStock, sizeMtr }),
     }),
+};
+
+// Bulk upload
+export interface BulkRowError {
+  row: number;
+  column: string;
+  message: string;
+}
+
+export const apiBulk = {
+  downloadTemplate: async () => {
+    const token = getStoredToken();
+    const res = await fetch(`${API_URL}/bulk/stock-template`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.message || "Could not download the template");
+    }
+    return res.blob();
+  },
+  uploadStock: async (file: File) => {
+    const token = getStoredToken();
+    const res = await fetch(`${API_URL}/bulk/stock-upload`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/octet-stream",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: file,
+    });
+    const data = await res.json().catch(() => ({}));
+    return { status: res.status, data } as {
+      status: number;
+      data: {
+        ok: boolean;
+        message?: string;
+        created?: number;
+        openingStockEntries?: number;
+        totalRows?: number;
+        errors?: BulkRowError[];
+      };
+    };
+  },
 };
 
 // Stock & Sales

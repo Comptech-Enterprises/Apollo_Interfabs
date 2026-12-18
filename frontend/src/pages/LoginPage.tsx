@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
@@ -16,6 +16,13 @@ export function LoginPage() {
   const [needs2FA, setNeeds2FA] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (sessionStorage.getItem("apollo_logged_out")) {
+      sessionStorage.removeItem("apollo_logged_out");
+      toast.error("You are logged out. Please log in again.");
+    }
+  }, []);
 
   if (user) {
     return <Navigate to="/dashboard" replace />;

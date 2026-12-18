@@ -8,6 +8,7 @@ import { AccessDenied, EmptyState, PageHeader } from "@/components/ui";
 import { VoidedBadge, QualityBadge } from "@/components/bits";
 import { TableSkeleton } from "@/components/TableSkeleton";
 import { VoidButton } from "@/components/VoidButton";
+import { BulkUploadButtons, BulkErrorPanel, type BulkReport } from "@/components/BulkUpload";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 import {
   InfiniteScrollSentinel,
@@ -41,6 +42,7 @@ export function PurchasesPage() {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const isFetchingRef = useRef(false);
+  const [bulkReport, setBulkReport] = useState<BulkReport | null>(null);
 
   useEffect(() => {
     if (!hasAccess) return;
@@ -152,12 +154,16 @@ export function PurchasesPage() {
         title="Purchase log"
         actions={
           canCreatePurchase ? (
-            <Link to="/stock-in/new" className="btn-primary">
-              Record stock in
-            </Link>
+            <div className="flex flex-wrap gap-2">
+              <BulkUploadButtons onUploaded={() => loadPurchases(1, filters, false)} onReport={setBulkReport} />
+              <Link to="/stock-in/new" className="btn-primary">
+                Record stock in
+              </Link>
+            </div>
           ) : null
         }
       />
+      {bulkReport && <BulkErrorPanel report={bulkReport} onClose={() => setBulkReport(null)} />}
       <form onSubmit={handleFilterSubmit} role="search" className="card mb-4 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-6">
         <div ref={skuWrapRef} className="relative">
           <label htmlFor="skuFilter" className="mb-1 block text-sm font-medium text-slate-700">SKU / Fabric</label>
@@ -304,7 +310,7 @@ export function PurchasesPage() {
                       key={r.id}
                       className={r.voidedAt ? "text-slate-400 line-through decoration-slate-300" : ""}
                     >
-                      <td className="td">{formatDate(r.purchaseDate)}</td>
+                      <td className="td">{formatDate(r.purchaseDate ?? r.createdAt)}</td>
                       <td className="td font-mono font-semibold">
                         {canViewSkuDetails ? (
                           <Link to={`/skus/${r.skuId}`} className="hover:underline">
@@ -314,11 +320,11 @@ export function PurchasesPage() {
                           <span>{r.sku?.code ?? "—"}</span>
                         )}
                       </td>
-                      <td className="td">{r.supplierName}</td>
+                      <td className="td">{r.supplierName || (r.isOpeningStock ? "Opening stock" : "—")}</td>
                       <td className="td text-right font-mono font-medium">{r.quantity ?? r.quantityMetres} {r.unitType ?? "metres"}</td>
                       {canViewCostPrice && (
                         <td className="td text-right">
-                          {r.costPricePerMetre !== undefined ? formatPrice(r.costPricePerMetre) : "—"}
+                          {r.costPricePerMetre != null ? formatPrice(r.costPricePerMetre) : "—"}
                         </td>
                       )}
                       <td className="td">
@@ -384,12 +390,12 @@ export function PurchasesPage() {
                         {r.sku?.code ?? "—"}
                       </span>
                     )}
-                    <span className="shrink-0 text-sm text-slate-600">{formatDate(r.purchaseDate)}</span>
+                    <span className="shrink-0 text-sm text-slate-600">{formatDate(r.purchaseDate ?? r.createdAt)}</span>
                   </div>
-                  <p className="mt-1 break-words text-sm font-medium">{r.supplierName}</p>
+                  <p className="mt-1 break-words text-sm font-medium">{r.supplierName || (r.isOpeningStock ? "Opening stock" : "—")}</p>
                   <p className="mt-1 text-sm font-mono text-slate-700">
                     {r.quantity ?? r.quantityMetres} {r.unitType ?? "metres"}
-                    {canViewCostPrice && r.costPricePerMetre !== undefined
+                    {canViewCostPrice && r.costPricePerMetre != null
                       ? ` - ${formatPrice(r.costPricePerMetre)}/m`
                       : ""}
                   </p>

@@ -208,6 +208,22 @@ export function SkuDetailPage() {
               <dd className="text-lg font-bold text-slate-900">{Number(sku.netWeight).toLocaleString("en-IN")} kg</dd>
             </div>
           )}
+          {Number(sku.sizeValue) > 0 && (
+            <div>
+              <dt className="text-slate-500">Size</dt>
+              <dd className="text-lg font-bold text-slate-900">
+                {Number(sku.sizeValue)} {String(sku.sizeUnit ?? "").toLowerCase()}
+              </dd>
+            </div>
+          )}
+          {Number(sku.packQty) > 0 && (
+            <div>
+              <dt className="text-slate-500">Per pack</dt>
+              <dd className="text-lg font-bold text-slate-900">
+                {Number(sku.packQty)} {String(sku.packUnit ?? "").toLowerCase()}
+              </dd>
+            </div>
+          )}
           {sku.otherIdentifiers && (
             <div className="min-w-0">
               <dt className="text-slate-500">Other identifiers</dt>
@@ -233,11 +249,11 @@ export function SkuDetailPage() {
                 >
                   <div className="min-w-0 text-sm">
                     <p className="font-semibold text-slate-900">
-                      {formatDate(p.purchaseDate)} - {formatStock(p.quantity ?? p.quantityMetres, p.unitType)} {p.voidedAt && <VoidedBadge />}
+                      {formatDate(p.purchaseDate ?? p.createdAt)} - {formatStock(p.quantity ?? p.quantityMetres, p.unitType)} {p.voidedAt && <VoidedBadge />}
                     </p>
                     <p className="break-words text-slate-600">
-                      Supplier: {p.supplierName}
-                      {canViewCostPrice && p.costPricePerMetre !== undefined
+                      Supplier: {p.supplierName || (p.isOpeningStock ? "Opening stock" : "—")}
+                      {canViewCostPrice && p.costPricePerMetre != null
                         ? ` - Cost: ${formatPrice(p.costPricePerMetre)}/m`
                         : ""}
                     </p>
@@ -251,7 +267,7 @@ export function SkuDetailPage() {
                     <VoidButton
                       id={p.id}
                       kind="stockin"
-                      label={`${formatDate(p.purchaseDate)}, ${formatStock(p.quantity ?? p.quantityMetres, p.unitType)} from ${p.supplierName}`}
+                      label={`${formatDate(p.purchaseDate ?? p.createdAt)}, ${formatStock(p.quantity ?? p.quantityMetres, p.unitType)} from ${p.supplierName || "opening stock"}`}
                       onSuccess={loadData}
                     />
                   )}

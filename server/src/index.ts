@@ -7,6 +7,7 @@ import { connectDB, User } from "./db.js";
 import authRoutes from "./routes/auth.js";
 import skuRoutes from "./routes/skus.js";
 import stockRoutes from "./routes/stock.js";
+import bulkRoutes from "./routes/bulk.js";
 import poRoutes from "./routes/purchase-orders.js";
 import notificationRoutes from "./routes/notifications.js";
 import userRoutes from "./routes/users.js";
@@ -91,6 +92,7 @@ app.use("/api/auth", authRoutes);
 // Resource Routers
 app.use("/api/skus", skuRoutes);
 app.use("/api/stock", stockRoutes);
+app.use("/api/bulk", bulkRoutes);
 app.use("/api/po", poRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/users", userRoutes);

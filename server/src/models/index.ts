@@ -98,6 +98,10 @@ export interface ISku {
   otherIdentifiers?: string | null;
   sizeInch?: number | null;
   sizeMtr?: number | null;
+  sizeValue?: number | null;
+  sizeUnit?: string | null;
+  packQty?: number | null;
+  packUnit?: string | null;
   uom?: string | null;
   netWeight?: number | null;
   warehouse: string;
@@ -123,6 +127,10 @@ const skuSchema = new Schema<ISku>(
     otherIdentifiers: { type: String, default: null, trim: true },
     sizeInch: { type: Number, default: null },
     sizeMtr: { type: Number, default: null },
+    sizeValue: { type: Number, default: null },
+    sizeUnit: { type: String, default: null, trim: true },
+    packQty: { type: Number, default: null },
+    packUnit: { type: String, default: null, trim: true },
     uom: { type: String, default: null, trim: true },
     netWeight: { type: Number, default: null },
     warehouse: { type: String, default: "Warehouse 1", trim: true },
@@ -167,12 +175,13 @@ export type QualityStatus = "APPROVED" | "REJECTED" | "PENDING";
 export interface IStockIn {
   _id: Types.ObjectId;
   skuId: Types.ObjectId;
-  supplierName: string;
+  supplierName?: string | null;
   unitType: string;
   quantity: number;
   metresPerRoll?: number | null;
-  purchaseDate: Date;
-  costPricePerMetre: number;
+  purchaseDate?: Date | null;
+  costPricePerMetre?: number | null;
+  isOpeningStock?: boolean;
   qualityStatus: QualityStatus;
   qualityReviewedById?: Types.ObjectId | null;
   qualityReviewedAt?: Date | null;
@@ -189,12 +198,17 @@ export type StockInDocument = Document<Types.ObjectId, {}, IStockIn> & IStockIn 
 const stockInSchema = new Schema<IStockIn>(
   {
     skuId: { type: Schema.Types.ObjectId, ref: "Sku", required: true },
-    supplierName: { type: String, required: true, trim: true },
-    unitType: { type: String, enum: ["metres", "rolls", "boxes", "pairs"], default: "metres" },
+    supplierName: { type: String, default: null, trim: true },
+    unitType: {
+      type: String,
+      enum: ["metres", "rolls", "boxes", "pairs", "pieces", "bandles", "boras"],
+      default: "metres",
+    },
     quantity: { type: Number, required: true },
     metresPerRoll: { type: Number, default: null },
-    purchaseDate: { type: Date, required: true },
-    costPricePerMetre: { type: Number, required: true },
+    purchaseDate: { type: Date, default: null },
+    costPricePerMetre: { type: Number, default: null },
+    isOpeningStock: { type: Boolean, default: false },
     qualityStatus: {
       type: String,
       enum: ["APPROVED", "REJECTED", "PENDING"],
