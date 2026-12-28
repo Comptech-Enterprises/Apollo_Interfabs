@@ -1,6 +1,6 @@
 import React, { useRef, useState } from "react";
 import { toast } from "sonner";
-import { apiBulk, type BulkRowError } from "@/lib/api";
+import type { BulkRowError } from "@/lib/api";
 
 export interface BulkReport {
   message: string;
@@ -24,9 +24,19 @@ function csvCell(v: string | number) {
 export function BulkUploadButtons({
   onUploaded,
   onReport,
+  templateDownload,
+  templateFilename,
+  uploadFn,
+  downloadLabel = "Download template",
+  uploadLabel = "Bulk upload",
 }: {
   onUploaded: () => void;
   onReport: (report: BulkReport | null) => void;
+  templateDownload: () => Promise<Blob>;
+  templateFilename: string;
+  uploadFn: (file: File) => Promise<{ status: number; data: { ok: boolean; message?: string; errors?: BulkRowError[]; [k: string]: any } }>;
+  downloadLabel?: string;
+  uploadLabel?: string;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [downloading, setDownloading] = useState(false);
@@ -35,7 +45,7 @@ export function BulkUploadButtons({
   const handleTemplate = async () => {
     setDownloading(true);
     try {
-      downloadBlob(await apiBulk.downloadTemplate(), "Apollo-Stock-Upload-Template.xlsx");
+      downloadBlob(await templateDownload(), templateFilename);
     } catch (err: any) {
       toast.error(err.message || "Could not download the template");
     } finally {
@@ -50,7 +60,7 @@ export function BulkUploadButtons({
     setUploading(true);
     onReport(null);
     try {
-      const { status, data } = await apiBulk.uploadStock(file);
+      const { status, data } = await uploadFn(file);
       if (status >= 200 && status < 300 && data.ok) {
         toast.success(data.message || "Upload complete");
         onUploaded();
@@ -69,7 +79,7 @@ export function BulkUploadButtons({
   return (
     <>
       <button type="button" onClick={handleTemplate} disabled={downloading} className="btn-secondary cursor-pointer">
-        {downloading ? "Preparing..." : "Download template"}
+        {downloading ? "Preparing..." : downloadLabel}
       </button>
       <button
         type="button"
@@ -77,7 +87,7 @@ export function BulkUploadButtons({
         disabled={uploading}
         className="btn-secondary cursor-pointer"
       >
-        {uploading ? "Uploading..." : "Bulk upload"}
+        {uploading ? "Uploading..." : uploadLabel}
       </button>
       <input ref={fileRef} type="file" accept=".xlsx" onChange={handleFile} className="hidden" />
     </>

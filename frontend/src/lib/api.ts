@@ -140,41 +140,52 @@ export interface BulkRowError {
   message: string;
 }
 
-export const apiBulk = {
-  downloadTemplate: async () => {
-    const token = getStoredToken();
-    const res = await fetch(`${API_URL}/bulk/stock-template`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    });
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      throw new Error(data.message || "Could not download the template");
-    }
-    return res.blob();
-  },
-  uploadStock: async (file: File) => {
-    const token = getStoredToken();
-    const res = await fetch(`${API_URL}/bulk/stock-upload`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/octet-stream",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: file,
-    });
+async function bulkDownload(endpoint: string): Promise<Blob> {
+  const token = getStoredToken();
+  const res = await fetch(`${API_URL}${endpoint}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    return { status: res.status, data } as {
-      status: number;
-      data: {
-        ok: boolean;
-        message?: string;
-        created?: number;
-        openingStockEntries?: number;
-        totalRows?: number;
-        errors?: BulkRowError[];
-      };
-    };
-  },
+    throw new Error(data.message || "Could not download the template");
+  }
+  return res.blob();
+}
+
+async function bulkUpload(endpoint: string, file: File) {
+  const token = getStoredToken();
+  const res = await fetch(`${API_URL}${endpoint}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/octet-stream",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: file,
+  });
+  const data = await res.json().catch(() => ({}));
+  return { status: res.status, data } as {
+    status: number;
+    data: { ok: boolean; message?: string; totalRows?: number; errors?: BulkRowError[]; [k: string]: any };
+  };
+}
+
+export const apiBulk = {
+  downloadTemplate: () => bulkDownload("/bulk/stock-template"),
+  uploadStock: (file: File) => bulkUpload("/bulk/stock-upload", file),
+
+  downloadSalesTemplate: () => bulkDownload("/bulk/sales-template"),
+  uploadSales: (file: File) => bulkUpload("/bulk/sales-upload", file),
+
+  downloadPurchaseTemplate: () => bulkDownload("/bulk/purchase-template"),
+  uploadPurchases: (file: File) => bulkUpload("/bulk/purchase-upload", file),
+
+  downloadPricingTemplate: () => bulkDownload("/bulk/pricing-template"),
+  uploadPricing: (file: File) => bulkUpload("/bulk/pricing-upload", file),
+
+  downloadModifyTemplate: () => bulkDownload("/bulk/modify-template"),
+  uploadModify: (file: File) => bulkUpload("/bulk/modify-upload", file),
+
+  downloadInventoryExport: () => bulkDownload("/bulk/export-inventory"),
 };
 
 // Stock & Sales

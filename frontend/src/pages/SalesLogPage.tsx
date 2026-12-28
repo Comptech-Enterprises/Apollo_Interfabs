@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
-import { apiStock, apiSkus } from "@/lib/api";
+import { apiStock, apiSkus, apiBulk } from "@/lib/api";
+import { BulkUploadButtons, BulkErrorPanel, type BulkReport } from "@/components/BulkUpload";
 import { formatDate, formatMetres, formatPrice } from "@/lib/format";
 import { AccessDenied, EmptyState, PageHeader } from "@/components/ui";
 import { VoidedBadge } from "@/components/bits";
@@ -37,6 +38,7 @@ export function SalesLogPage() {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const isFetchingRef = useRef(false);
+  const [bulkReport, setBulkReport] = useState<BulkReport | null>(null);
 
   useEffect(() => {
     if (!hasAccess) return;
@@ -133,12 +135,24 @@ export function SalesLogPage() {
         title="Sales log"
         actions={
           canCreateSale ? (
-            <Link to="/sales/new" className="btn-primary">
-              Record sale
-            </Link>
+            <div className="flex flex-wrap gap-2">
+              <BulkUploadButtons
+                onUploaded={() => loadSales(1, filters, false)}
+                onReport={setBulkReport}
+                templateDownload={apiBulk.downloadSalesTemplate}
+                templateFilename="Apollo-Bulk-Sales-Template.xlsx"
+                uploadFn={apiBulk.uploadSales}
+                downloadLabel="Sales template"
+                uploadLabel="Bulk sales upload"
+              />
+              <Link to="/sales/new" className="btn-primary">
+                Record sale
+              </Link>
+            </div>
           ) : null
         }
       />
+      {bulkReport && <BulkErrorPanel report={bulkReport} onClose={() => setBulkReport(null)} />}
       <form onSubmit={handleFilterSubmit} role="search" className="card mb-4 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <div ref={skuWrapRef} className="relative">
           <label htmlFor="skuFilter" className="mb-1 block text-sm font-medium text-slate-700">SKU / Fabric</label>

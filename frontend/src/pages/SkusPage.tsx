@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
-import { apiSkus } from "@/lib/api";
+import { apiSkus, apiBulk } from "@/lib/api";
+import { BulkUploadButtons, BulkErrorPanel, type BulkReport } from "@/components/BulkUpload";
 import { formatPrice, formatStock, isLowStock } from "@/lib/format";
 import { AccessDenied, EmptyState, PageHeader } from "@/components/ui";
 import { ActiveBadge, LowStockBadge } from "@/components/bits";
@@ -20,8 +21,11 @@ export function SkusPage() {
   const canSeePrice = can("inventory.viewPrices");
   const canViewDetails = can("inventory.viewDetails");
   const canEditSku = can("inventory.editSku");
+  const canEditPrice = can("inventory.editSellingPrice");
   const canCreateSku = can("inventory.createSku");
   const [q, setQ] = useState("");
+  const [bulkReport, setBulkReport] = useState<BulkReport | null>(null);
+  const [exporting, setExporting] = useState(false);
   const [skus, setSkus] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const CHUNK_SIZE = 24;
@@ -73,13 +77,62 @@ export function SkusPage() {
         title="SKUs"
         subtitle={skus.length > 0 ? `${skus.length} total SKUs` : undefined}
         actions={
-          canCreateSku ? (
-            <Link to="/skus/new" className="btn-primary">
-              Add SKU
-            </Link>
-          ) : null
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={async () => {
+                setExporting(true);
+                try {
+                  const blob = await apiBulk.downloadInventoryExport();
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = `Apollo-Inventory-Export-${new Date().toISOString().slice(0, 10)}.xlsx`;
+                  a.click();
+                  URL.revokeObjectURL(url);
+                } catch (err: any) {
+                  const { toast } = await import("sonner");
+                  toast.error(err.message || "Export failed");
+                } finally {
+                  setExporting(false);
+                }
+              }}
+              disabled={exporting}
+              className="btn-secondary cursor-pointer"
+            >
+              {exporting ? "Exporting..." : "Export inventory"}
+            </button>
+            {canEditPrice && (
+              <BulkUploadButtons
+                onUploaded={() => loadSkus(q)}
+                onReport={setBulkReport}
+                templateDownload={apiBulk.downloadPricingTemplate}
+                templateFilename="Apollo-Bulk-Pricing-Template.xlsx"
+                uploadFn={apiBulk.uploadPricing}
+                downloadLabel="Pricing template"
+                uploadLabel="Bulk pricing"
+              />
+            )}
+            {canEditSku && (
+              <BulkUploadButtons
+                onUploaded={() => loadSkus(q)}
+                onReport={setBulkReport}
+                templateDownload={apiBulk.downloadModifyTemplate}
+                templateFilename="Apollo-Bulk-Modify-Template.xlsx"
+                uploadFn={apiBulk.uploadModify}
+                downloadLabel="Modify template"
+                uploadLabel="Bulk modify"
+              />
+            )}
+            {canCreateSku && (
+              <Link to="/skus/new" className="btn-primary">
+                Add SKU
+              </Link>
+            )}
+          </div>
         }
       />
+      {bulkReport && <BulkErrorPanel report={bulkReport} onClose={() => setBulkReport(null)} />}
       <form onSubmit={handleSearch} role="search" className="mb-4 flex gap-2">
         <label htmlFor="q" className="sr-only">
           Search SKUs

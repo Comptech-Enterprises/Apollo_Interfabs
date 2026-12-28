@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
-import { apiStock, apiSkus } from "@/lib/api";
+import { apiStock, apiSkus, apiBulk } from "@/lib/api";
 import { formatDate, formatMetres, formatPrice } from "@/lib/format";
 import { AccessDenied, EmptyState, PageHeader } from "@/components/ui";
 import { VoidedBadge, QualityBadge } from "@/components/bits";
@@ -155,7 +155,24 @@ export function PurchasesPage() {
         actions={
           canCreatePurchase ? (
             <div className="flex flex-wrap gap-2">
-              <BulkUploadButtons onUploaded={() => loadPurchases(1, filters, false)} onReport={setBulkReport} />
+              <BulkUploadButtons
+                onUploaded={() => loadPurchases(1, filters, false)}
+                onReport={setBulkReport}
+                templateDownload={apiBulk.downloadTemplate}
+                templateFilename="Apollo-Stock-Upload-Template.xlsx"
+                uploadFn={apiBulk.uploadStock}
+                downloadLabel="Stock template"
+                uploadLabel="Bulk stock upload"
+              />
+              <BulkUploadButtons
+                onUploaded={() => loadPurchases(1, filters, false)}
+                onReport={setBulkReport}
+                templateDownload={apiBulk.downloadPurchaseTemplate}
+                templateFilename="Apollo-Bulk-Purchase-Template.xlsx"
+                uploadFn={apiBulk.uploadPurchases}
+                downloadLabel="Purchase template"
+                uploadLabel="Bulk purchase upload"
+              />
               <Link to="/stock-in/new" className="btn-primary">
                 Record stock in
               </Link>
