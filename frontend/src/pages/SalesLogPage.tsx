@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { apiStock, apiSkus, apiBulk } from "@/lib/api";
 import { BulkUploadButtons, BulkErrorPanel, type BulkReport } from "@/components/BulkUpload";
-import { formatDate, formatMetres, formatPrice } from "@/lib/format";
+import { formatDate, formatMetres, formatPrice, formatStock } from "@/lib/format";
 import { AccessDenied, EmptyState, PageHeader } from "@/components/ui";
 import { VoidedBadge } from "@/components/bits";
 import { VoidButton } from "@/components/VoidButton";
@@ -269,7 +269,7 @@ export function SalesLogPage() {
                 <tr>
                   <th className="th">Date</th>
                   <th className="th">SKU</th>
-                  <th className="th text-right">Metres</th>
+                  <th className="th text-right">Quantity</th>
                   <th className="th text-right">Sale Price</th>
                   <th className="th text-right">Sold Price</th>
                   <th className="th pl-6">Buyer</th>
@@ -300,7 +300,7 @@ export function SalesLogPage() {
                           <span>{r.sku?.code ?? "—"}</span>
                         )}
                       </td>
-                      <td className="td text-right font-mono whitespace-nowrap">{formatMetres(r.quantityMetres)}</td>
+                      <td className="td text-right font-mono whitespace-nowrap">{formatStock(r.quantityMetres, r.sku?.uom, r.sku?.sizeMtr)}</td>
                       <td className="td text-right font-mono whitespace-nowrap">{formatPrice(r.pricePerMetre)}</td>
                       <td className="td text-right font-mono font-semibold whitespace-nowrap">{formatPrice(r.soldPricePerMetre)}</td>
                       <td className="td pl-6">{r.buyerName ?? "-"}</td>
@@ -312,7 +312,7 @@ export function SalesLogPage() {
                             <VoidButton
                               id={r.id}
                               kind="sale"
-                              label={`${r.sku?.code ?? "Sale"}, ${formatMetres(r.quantityMetres)}`}
+                              label={`${r.sku?.code ?? "Sale"}, ${formatStock(r.quantityMetres, r.sku?.uom, r.sku?.sizeMtr)}`}
                               onSuccess={() => loadSales()}
                             />
                           )}
@@ -352,7 +352,7 @@ export function SalesLogPage() {
                     <span className="shrink-0 text-sm text-slate-600">{formatDate(r.saleDate)}</span>
                   </div>
                   <p className="mt-1 text-sm">
-                    {formatMetres(r.quantityMetres)} — Sale: {formatPrice(r.pricePerMetre)}/m, Sold: {formatPrice(r.soldPricePerMetre)}/m
+                    {formatStock(r.quantityMetres, r.sku?.uom, r.sku?.sizeMtr)} — Sale: {formatPrice(r.pricePerMetre)}/m, Sold: {formatPrice(r.soldPricePerMetre)}/m
                   </p>
                   <p className="break-words text-sm text-slate-600">Buyer: {r.buyerName ?? "-"}</p>
                   <div className="mt-3">
@@ -362,7 +362,7 @@ export function SalesLogPage() {
                       <VoidButton
                         id={r.id}
                         kind="sale"
-                        label={`${r.sku?.code ?? "Sale"}, ${formatMetres(r.quantityMetres)}`}
+                        label={`${r.sku?.code ?? "Sale"}, ${formatStock(r.quantityMetres, r.sku?.uom, r.sku?.sizeMtr)}`}
                         onSuccess={() => loadSales()}
                       />
                     ) : null}

@@ -416,7 +416,7 @@ router.get("/sales", requirePermission("sales.view"), async (req, res) => {
   const [rows, count] = await Promise.all([
     Sale.find(filter)
       .sort({ saleDate: -1, createdAt: -1 })
-      .populate({ path: "sku", select: "code fabricName fabricType variant pattern warehouse" })
+      .populate({ path: "sku", select: "code fabricName fabricType variant pattern warehouse uom sizeMtr" })
       .skip((page - 1) * PAGE)
       .limit(PAGE)
       .lean(),

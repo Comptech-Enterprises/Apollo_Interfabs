@@ -18,6 +18,7 @@ export function NewSalePage() {
   const [skus, setSkus] = useState<any[]>([]);
   const [skusLoading, setSkusLoading] = useState(true);
   const [skuId, setSkuId] = useState("");
+  const [selectedUnit, setSelectedUnit] = useState("metres");
   const [qty, setQty] = useState("");
   const [soldPrice, setSoldPrice] = useState("");
   const [saleDate, setSaleDate] = useState(todayIST());
@@ -72,9 +73,22 @@ export function NewSalePage() {
   }, [skus, filter]);
 
   const sku = useMemo(() => skus.find((s) => s.id === skuId), [skus, skuId]);
+
+  const METRE_PACK_UNITS = new Set(["roll", "rolls", "boxes", "bandles", "boras"]);
+  const UNIT_LABELS: Record<string, string> = {
+    metres: "metres", roll: "rolls", rolls: "rolls",
+    boxes: "boxes", pairs: "pairs", pieces: "pcs",
+    bandles: "bandles", boras: "boras",
+  };
+  const unitLabel = UNIT_LABELS[selectedUnit] ?? selectedUnit;
+  const isMetrePack = METRE_PACK_UNITS.has(selectedUnit);
+  const sizeMtr = sku?.sizeMtr ?? 1;
+  const availableUnits = sku ? (isMetrePack && sizeMtr > 0 ? sku.currentStock / sizeMtr : sku.currentStock) : 0;
+
   const q = Number(qty);
-  const total = canSeePrice && sku && sku.sellingPricePerMetre !== undefined && q > 0 ? Number(sku.sellingPricePerMetre) * q : null;
-  const tooMuch = sku && q > sku.currentStock;
+  const qtyInMetres = isMetrePack && sizeMtr > 0 ? q * sizeMtr : q;
+  const total = canSeePrice && sku && sku.sellingPricePerMetre !== undefined && q > 0 ? Number(sku.sellingPricePerMetre) * qtyInMetres : null;
+  const tooMuch = sku && q > availableUnits;
 
   if (!canCreateSale) {
     return <AccessDenied fallbackTo={defaultRoute} />;
@@ -83,6 +97,8 @@ export function NewSalePage() {
   const handleSelectSku = (s: any) => {
     setSkuId(s.id);
     setFilter(s.code);
+    setSelectedUnit((s.uom ?? "metres").toLowerCase());
+    setQty("");
     setShowSuggestions(false);
     setHighlightIndex(-1);
     if (errors.skuId) {
@@ -93,6 +109,7 @@ export function NewSalePage() {
   const handleClearSku = () => {
     setSkuId("");
     setFilter("");
+    setSelectedUnit("metres");
     setShowSuggestions(false);
     setHighlightIndex(-1);
     inputRef.current?.focus();
@@ -143,7 +160,7 @@ export function NewSalePage() {
     try {
       const res = await apiStock.recordSale({
         skuId,
-        quantityMetres: q,
+        quantityMetres: qtyInMetres,
         soldPricePerMetre: Number(soldPrice),
         saleDate,
         buyerName: buyerName.trim(),
@@ -279,7 +296,7 @@ export function NewSalePage() {
               </div>
             </Field>
 
-            <div className="grid grid-cols-1 gap-4">
+            <div className="grid grid-cols-2 gap-4">
               <Field label="Available" name="avail">
                 <input
                   id="avail"
@@ -289,12 +306,28 @@ export function NewSalePage() {
                   className="input bg-slate-100"
                 />
               </Field>
+              <Field label="Unit type" name="unitType">
+                <select
+                  id="unitType"
+                  value={selectedUnit}
+                  onChange={(e) => { setSelectedUnit(e.target.value); setQty(""); }}
+                  className="input"
+                >
+                  <option value="metres">Metres</option>
+                  <option value="rolls">Rolls</option>
+                  <option value="boxes">Boxes</option>
+                  <option value="pairs">Pairs</option>
+                  <option value="pieces">Pieces</option>
+                  <option value="bandles">Bandles</option>
+                  <option value="boras">Boras</option>
+                </select>
+              </Field>
             </div>
 
             <Field
-              label="Metres sold"
+              label={sku ? `${unitLabel.charAt(0).toUpperCase() + unitLabel.slice(1)} sold` : "Quantity sold"}
               name="quantityMetres"
-              error={errors.quantityMetres ?? (tooMuch ? `Only ${formatStock(sku!.currentStock, sku!.uom, sku!.sizeMtr)} available in stock` : undefined)}
+              error={errors.quantityMetres ?? (tooMuch ? `Only ${availableUnits % 1 === 0 ? availableUnits : availableUnits.toFixed(2)} ${unitLabel} available` : undefined)}
             >
               <input
                 id="quantityMetres"
@@ -302,11 +335,11 @@ export function NewSalePage() {
                 type="number"
                 step="0.01"
                 min="0.01"
-                max={sku ? sku.currentStock : 99999999}
+                max={availableUnits || 99999999}
                 inputMode="decimal"
                 value={qty}
                 onChange={(e) => setQty(e.target.value)}
-                placeholder="e.g. 12.5"
+                placeholder={`e.g. ${isMetrePack ? "5" : "12.5"}`}
                 required
                 className="input"
               />
