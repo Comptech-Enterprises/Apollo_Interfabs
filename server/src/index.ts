@@ -84,8 +84,7 @@ app.use(async (_req, res, next) => {
 // IP whitelist management — must be before the IP check so admins can always manage IPs
 app.use("/api/ip-whitelist", ipWhitelistRoutes);
 
-// IP whitelist on login is temporarily disabled.
-// To re-enable: app.use("/api/auth/login", ipWhitelistCheck);
+app.use("/api/auth/login", ipWhitelistCheck);
 
 app.use("/api/auth", authRoutes);
 
