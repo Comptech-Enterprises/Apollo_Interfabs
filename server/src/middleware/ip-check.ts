@@ -27,7 +27,7 @@ const OWNER_ROLE = "OWNER";
 async function isOwnerRequest(req: Request): Promise<boolean> {
   try {
     // Sign-in attempt: look the account up by the submitted username.
-    if (req.method === "POST" && req.path === "/auth/login") {
+    if (req.method === "POST" && (req.path === "/auth/login" || req.path === "/" || req.path === "")) {
       const key = String(req.body?.username ?? "").trim().toLowerCase();
       if (!key) return false;
       const compact = key.replace(/\s+/g, "");
